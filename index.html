@@ -76,7 +76,7 @@ dialog.bigdlg{height:86vh;max-height:86vh}#main textarea{max-height:120px}
 <header><div class="brand">Compagnon</div><button id="aiDot" class="aichip"></button><button id="sos" class="sos" title="Urgences">🆘</button><select id="projSel"></select></header><div id="toast"></div>
 <script>
 window.__fix=async function(){try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())if(!/webllm/i.test(k)&&k!=='cdn-libs')await caches.delete(k)}catch(e){}location.replace(location.pathname+'?t='+Date.now())};
-function __show(m){var b=document.getElementById('err');if(!b){b=document.createElement('div');b.id='err';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#7b1d12;color:#fff;padding:10px 12px;font:14px system-ui';(document.body||document.documentElement).appendChild(b)}b.textContent='Erreur (v10.2) : '+m+' ';var a=document.createElement('button');a.textContent='Réparer le cache';a.style.cssText='margin-left:6px;padding:6px 10px';a.onclick=window.__fix;b.appendChild(a)}
+function __show(m){var b=document.getElementById('err');if(!b){b=document.createElement('div');b.id='err';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#7b1d12;color:#fff;padding:10px 12px;font:14px system-ui';(document.body||document.documentElement).appendChild(b)}b.textContent='Erreur (v10.4) : '+m+' ';var a=document.createElement('button');a.textContent='Réparer le cache';a.style.cssText='margin-left:6px;padding:6px 10px';a.onclick=window.__fix;b.appendChild(a)}
 window.addEventListener('error',function(e){__show(e.message||String(e.error))});window.addEventListener('unhandledrejection',function(e){__show(String(e.reason&&e.reason.message||e.reason))});
 if(/[?&]reset/.test(location.search))window.__fix();
 setTimeout(function(){if(!window.__ok)__show('le programme ne démarre pas — ouvre diag.html')},5000);
@@ -177,7 +177,7 @@ const V={};
 const TABS=[['voyage','Voyage','🧭'],['jour','Jour','📅'],['carte','Carte','🗺️'],['carnet','Carnet','📖'],['plus','Plus','☰']];
 const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos',adresses:'Mes adresses',aide:'Aide & premiers pas',pays:'Urgences & formalités',budget:'Budget',decisions:'Décisions & cohérence'};
 function go(v){S.view=v;render();scrollTo(0,0)}
-function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');$('#sos').onclick=()=>go('pays');const ac=$('#aiDot');ac.textContent=WL?'🧠 IA prête':cfg.wlModel?'🧠 IA installée':'🧠 IA off';ac.onclick=()=>go('ia');
+function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');$('#sos').onclick=()=>go('pays');const ac=$('#aiDot');ac.textContent=aiChip();ac.onclick=()=>go('ia');
  $('#nav').replaceChildren(...TABS.map(([k,l,i])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{class:'ic'},i),l)));
  const s=$('#projSel');s.replaceChildren(...S.projets.map(p=>h('option',{value:p.id,selected:p.id===S.cur},p.name)));s.onchange=()=>{S.cur=s.value;localStorage.setItem('cur',S.cur);S.day=0;render()};
  const m=$('#main');m.replaceChildren();if(SUB[S.view]){const bk=BACK[S.view]||'plus';m.append(h('button',{class:'back',onclick:()=>go(bk)},bk==='plus'?'‹ Plus':'‹ Voyage'))}V[S.view](m)}
@@ -464,7 +464,7 @@ V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),aiInfoCard(),h('p',{class:'mut
  const c1=h('div',{class:'card'},h('b',{},'1. Gemini Nano (Chrome)'));const s1=h('p',{class:'mut'},'Vérification…');const pg=h('div',{class:'prog'},h('i'));c1.append(s1,pg);
  AI.state().then(s=>s1.textContent=s==='available'?'✔ Prêt à l\'emploi.':s==='absente'?'Non proposé par ce navigateur (sur mobile, souvent indisponible). Utilise l\'option 2.':'État : '+s+' (téléchargeable).');
  c1.append(h('button',{class:'pri',onclick:async()=>{if(typeof LanguageModel==='undefined')return alert('Indisponible ici. Utilise l\'option 2.');try{await LanguageModel.create({monitor(mo){mo.addEventListener('downloadprogress',e=>pg.firstChild.style.width=Math.round(e.loaded*100)+'%')}});s1.textContent='✔ Modèle prêt.'}catch(e){s1.textContent='Échec : '+e.message}}},'Télécharger / activer'));
- const c2=h('div',{class:'card'},h('b',{},'2. Modèles à télécharger (ensuite 100 % local, même hors ligne)'));const s2=h('p',{class:'mut'},'Modèle actif : '+(cfg.wlModel||'aucun'));const pg2=h('div',{class:'prog'},h('i'));
+ const c2=h('div',{class:'card'},h('b',{},'Moteur GPU (WebGPU) : à utiliser seulement si le moteur processeur est indisponible'));const s2=h('p',{class:'mut'},'Modèle actif : '+(cfg.wlModel||'aucun'));const pg2=h('div',{class:'prog'},h('i'));
  const CAT=[{k:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',k32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',n:'Léger',by:'Alibaba · Qwen 2.5 · 0,5 Md',g:'≈ 1 Go',d:'Très rapide, passe presque partout. Tâches simples.'},
  {k:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',k32:'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',n:'Équilibré',by:'Alibaba · Qwen 2.5 · 1,5 Md',g:'≈ 2 Go',d:'Bon compromis pour extraire des infos et résumer. Conseillé.'},
  {k:'gemma-2-2b-it-q4f16_1-MLC',k32:'gemma-2-2b-it-q4f32_1-MLC',n:'Gemma',by:'Google · Gemma 2 · 2 Md',g:'≈ 2,5 Go',d:'Alternative à Qwen, un peu plus lourde.'},
@@ -482,8 +482,8 @@ V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),aiInfoCard(),h('p',{class:'mut
  (async()=>{try{const e=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():{usage:0,quota:0};const md=await DB.all('media');const byId={};S.fiches.forEach(f=>(f.photos||[]).forEach((id,i)=>{byId[id]=(f.credits&&i<f.credits.length)?'vignette':'perso'}));let pv=0,ps=0,nv=0,np=0;md.forEach(x=>{const k=x.src||byId[x.id]||'perso';const s=x.blob&&x.blob.size||0;if(k==='vignette'){nv++;pv+=s}else{np++;ps+=s}});
   const mo=x=>Math.round(x/1048576*10)/10;const other=Math.max(0,e.usage-pv-ps);const per=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;
   s4.replaceChildren(h('div',{},'Photos personnelles : '+np+' · '+mo(ps)+' Mo'),h('div',{},'Vignettes des lieux : '+nv+' · '+mo(pv)+' Mo'),h('div',{},'Modèles IA, moteur et application : ≈ '+mo(other)+' Mo'),h('div',{},h('b',{},'Total : '+mo(e.usage)+' Mo sur '+mo(e.quota)+' Mo autorisés')),h('div',{class:per?'ok':'warn'},per?'✔ Stockage protégé : le navigateur ne l\'efface pas de lui-même.':'⚠ Stockage non protégé : le navigateur peut l\'effacer si le téléphone manque de place. Exporte une sauvegarde.'))}catch(x){s4.textContent=x.message}})();
- m.append(c1,c2,modelsCard(),c3,c4)}
-const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 10.2'))};
+ m.append(c1,cpuCard(),c2,modelsCard(),gpuCard(),c3,c4)}
+const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 10.4'))};
 
 function projStats(p){const fs=S.fiches.filter(f=>f.project===p.id&&f.kind==='idee');const st=fs.filter(isStage);return{days:Math.max(0,...fs.map(f=>f.day||0)),stages:st.length,nights:st.reduce((a,f)=>a+(+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0)),0)}}
 function dayGroups(pid){const ds=S.fiches.filter(f=>f.project===pid&&f.kind==='idee'&&f.day&&hasXY(f)&&!isStage(f));return[ds.filter(f=>+f.lon<129.8),ds.filter(f=>+f.lon>=129.8)]}
@@ -626,11 +626,11 @@ async function priceFor(f){const d=h('dialog',{class:'bigdlg'});const box=h('div
 async function fillCoords(){for(const f of S.fiches){if(f.kind!=='idee'||hasXY(f))continue;const g=gaz(f.address||f.title||'');if(g.lat!=null){f.lat=g.lat;f.lon=g.lon;if(!f.address&&isStage(f))f.address=(f.title||'').split(' — ')[0];await DB.put('fiches',f)}}}
 let _tt=0;function toast(t){const e=$('#toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(_tt);_tt=setTimeout(untoast,3000)}
 function untoast(){clearTimeout(_tt);const e=$('#toast');if(e)e.style.display='none'}
-function aiChip(){return WL?'🧠 IA prête':cfg.wlModel?'🧠 IA installée':'🧠 IA off'}
+function aiChip(){if((cfg.engine||'cpu')==='cpu')return WLL?'🧠 IA prête':cfg.cpuModel?'🧠 IA installée':'🧠 IA off';return WL?'🧠 IA prête':cfg.wlModel?'🧠 IA installée':'🧠 IA off'}
 function aiBusy(s){const a=$('#aiDot');if(a){a.textContent=s;a.classList.add('busy')}}
 function aiIdle(){const a=$('#aiDot');if(a){a.textContent=aiChip();a.classList.remove('busy')}}
-function garbage(t){const s=String(t||'');if(s.length<6)return false;const bad=(s.match(/[\u0370-\u1FFF\u2E80-\uD7FF\uF900-\uFFFF]/g)||[]).length;return bad>=4&&bad/s.length>.06}
-function logAI(pr,t0,ok,err){try{const l=JSON.parse(localStorage.getItem('aiLog')||'[]');l.unshift({t:Date.now(),task:pr.slice(0,60).replace(/\s+/g,' '),ms:Date.now()-t0,ok,err:err||'',eng:WL?cfg.wlModel:'Gemini Nano'});localStorage.setItem('aiLog',JSON.stringify(l.slice(0,12)))}catch(e){}}
+function garbage(t){const s=String(t||'');if(s.length<6)return false;const bad=(s.match(/[\u0370-\u1FFF\u2E80-\uD7FF\uF900-\uFFFF]/g)||[]).length;const camel=(s.match(/[a-zà-ÿ][A-Z][a-zà-ÿ]/g)||[]).length;return(bad>=4&&bad/s.length>.06)||camel>=3}
+function logAI(pr,t0,ok,err){try{const l=JSON.parse(localStorage.getItem('aiLog')||'[]');l.unshift({t:Date.now(),task:pr.slice(0,60).replace(/\s+/g,' '),ms:Date.now()-t0,ok,err:err||'',eng:(cfg.engine||'cpu')==='cpu'?'CPU '+cfg.cpuModel:(WL?cfg.wlModel:'Gemini Nano')});localStorage.setItem('aiLog',JSON.stringify(l.slice(0,12)))}catch(e){}}
 const _ask=AI.ask;AI.ask=async function(prompt){const t0=Date.now();aiBusy('🧠 …');try{const r=await _ask(prompt);if(garbage(r))throw new Error('Le modèle répond n\'importe quoi sur ce téléphone (calcul instable). Active le « mode compatibilité » et réinstalle un modèle dans Plus > IA locale.');logAI(prompt,t0,true);return r}catch(e){logAI(prompt,t0,false,e.message);throw e}finally{aiIdle()}};
 function aiInfoCard(){const f16=cfg.wlModel&&/q4f16/.test(cfg.wlModel)&&cfg.f32!==false;const st=(f16?'⚠ Le modèle actif est en demi-précision et peut répondre n\'importe quoi : supprime-le puis télécharge un modèle en mode compatibilité. ':'')+(WL?'✔ Moteur chargé : '+cfg.wlModel:cfg.wlModel?'Modèle installé ('+cfg.wlModel+'). Il se charge à la première demande (jusqu\'à 2 minutes pour un gros modèle).':'Aucun modèle actif.');
  let log=[];try{log=JSON.parse(localStorage.getItem('aiLog')||'[]')}catch(e){}
@@ -728,7 +728,7 @@ async function assistantFlow(q){const kind=kindOf(q);const qt=tokensOf(q);const 
   let entity='';if(tgt){const ls=fLines(tgt.f);entity=((ls.find((t,i)=>i!==tgt.i&&/[A-ZÉ][\p{L}-]{2,}/u.test(t.slice(1)))||'').split(/[,:]/)[0]||tgt.city||'').trim()}
   const topic=qt.join(' ');const query=(entity+' '+topic).trim()||q;const facts=await webFacts(query);const sents=pickSentences(facts,tokensOf(query),kind);
   box.replaceChildren();box.append(h('p',{class:'mut'},'Recherche : « '+query+' »'));
-  let prop='',note='';const aiOn=WL||cfg.wlModel||typeof LanguageModel!=='undefined';
+  let prop='',note='';const aiOn=WL||WLL||cfg.wlModel||cfg.cpuModel||typeof LanguageModel!=='undefined';
   if(sents.length&&aiOn){box.append(h('p',{class:'mut',id:'aiw'},'🧠 L\'IA locale rédige la ligne…'));try{const a=await AI.ask('Question : '+q+'\nExtraits :\n'+sents.slice(0,4).map(x=>'- '+x.s).join('\n')+'\nRéponds par UNE ligne courte en français (140 caractères maximum) à ajouter au programme, uniquement à partir des extraits. Si l\'information n\'y figure pas, réponds INCONNU.');const t=a.trim().split('\n')[0];if(t&&!/INCONNU/i.test(t))prop=t.slice(0,200)}catch(e){note=e.message}box.replaceChildren();box.append(h('p',{class:'mut'},'Recherche : « '+query+' »'))}
   if(!prop&&sents.length)prop=sents[0].s.slice(0,180);
   if(note)box.append(h('p',{class:'warn'},'IA non utilisée : '+note));
@@ -742,7 +742,7 @@ async function assistantFlow(q){const kind=kindOf(q);const qt=tokensOf(q);const 
    if(sel.value[0]==='l'){const l=L[+sel.value.slice(1)];await appendInfo(l.f,l.i,t+stamp);day=l.n}else{day=+sel.value.slice(1);const mo=Math.max(0,...S.fiches.filter(f=>inP(f,'idee')&&f.day===day).map(f=>f.order||0));await DB.put('fiches',newFiche('idee',{title:t+stamp,tags:'Info',day,order:mo+1,sl:{0:'am'}}))}
    close();await load();S.day=day;S.view='jour';render();toast('✔ Ajouté au jour '+day)}},'Ajouter au programme'))
  }catch(e){box.replaceChildren(h('p',{class:'warn'},e.message))}}
-async function aiSelfTest(){try{const t0=Date.now();const r=await AI.ask('Combien font 2 plus 2 ? Réponds uniquement par le chiffre.');const ok=/\b4\b|quatre/i.test(r);alert((ok?'✔ Le modèle répond correctement':'✖ Réponse inattendue')+' ('+Math.round((Date.now()-t0)/1000)+' s) : '+r.slice(0,120))}catch(e){alert('✖ '+e.message)}render()}
+async function aiSelfTest(){try{const t0=Date.now();const r=await AI.ask('Combien font 2 plus 2 ? Réponds uniquement par le chiffre.');const ok=/\b4\b|quatre/i.test(r);alert((ok?'✔ Le modèle répond correctement':'✖ Réponse inattendue : le modèle ne fonctionne pas correctement sur ce téléphone. Essaie le modèle « Léger » ou consulte le diagnostic du processeur graphique.')+' ('+Math.round((Date.now()-t0)/1000)+' s) : '+r.slice(0,120))}catch(e){alert('✖ '+e.message)}render()}
 
 /* ===== 10.0 : aujourd'hui, thème, feuille de route, aide ===== */
 function applyTheme(){const t=cfg.theme||'auto';const dk=t==='sombre'||(t==='auto'&&typeof matchMedia!=='undefined'&&matchMedia('(prefers-color-scheme: dark)').matches);const de=document.documentElement;if(de&&de.setAttribute)de.setAttribute('data-theme',dk?'dark':'light');if(document.body&&document.body.style)document.body.style.fontSize=(17*(cfg.fs||100)/100)+'px'}
@@ -775,6 +775,33 @@ function modelsCard(){const c=h('div',{class:'card'},h('b',{},'Modèles présent
   list.replaceChildren();if(!found.size)list.append(h('p',{class:'mut'},'Aucun modèle trouvé.'));
   found.forEach((n,id)=>list.append(h('div',{class:'row',style:'padding:8px 0;border-top:1px solid var(--ln);flex-wrap:nowrap'},h('div',{style:'flex:1;min-width:0;word-break:break-all'},h('b',{},id),h('div',{class:'mut'},n+' fichier(s)'+(cfg.wlModel===id?' · actif':'')+(/q4f16/.test(id)?' · demi-précision : instable sur ce téléphone':''))),h('button',{class:'dg',style:'flex:none',onclick:async()=>{if(!confirm('Supprimer '+id+' ?'))return;try{await purgeModel(id)}catch(e){alert(e.message)}render()}},'Supprimer'))));
   if(found.size)list.append(h('button',{class:'dg',style:'margin-top:10px;width:100%',onclick:async()=>{if(!confirm('Supprimer TOUS les modèles d\'IA de ce téléphone ?'))return;try{await purgeAll()}catch(e){alert(e.message)}render()}},'Tout supprimer'))})();return c}
+
+/* ===== 10.3 : diagnostic du processeur graphique ===== */
+async function gpuInfo(){if(!navigator.gpu)return['WebGPU : absent (les modèles ne peuvent pas tourner)'];const a=await navigator.gpu.requestAdapter();if(!a)return['WebGPU : aucun adaptateur disponible'];let i={};try{i=a.info||(a.requestAdapterInfo?await a.requestAdapterInfo():{})}catch(e){}
+ const fb=!!(a.isFallbackAdapter||i.isFallbackAdapter);return['Fabricant : '+(i.vendor||'inconnu'),'Architecture : '+(i.architecture||'inconnue'),'Appareil : '+(i.device||i.description||'inconnu'),'Calcul logiciel lent (pas de vrai GPU) : '+(fb?'OUI':'non'),'Calcul demi-précision (shader-f16) : '+(a.features&&a.features.has('shader-f16')?'oui':'non'),'Taille maximale de tampon : '+Math.round((a.limits.maxBufferSize||0)/1048576)+' Mo','Liaison mémoire maximale : '+Math.round((a.limits.maxStorageBufferBindingSize||0)/1048576)+' Mo']}
+function gpuCard(){const c=h('div',{class:'card'},h('b',{},'Diagnostic du processeur graphique'),h('p',{class:'mut'},'Aide à comprendre pourquoi un modèle répond mal ou lentement.'));const out=h('div',{class:'mut'});
+ c.append(h('button',{onclick:async()=>{out.replaceChildren(h('div',{},'Analyse…'));try{out.replaceChildren(...(await gpuInfo()).map(x=>h('div',{},x)))}catch(e){out.replaceChildren(h('div',{class:'warn'},e.message))}}},'Analyser'),out);return c}
+
+/* ===== 10.4 : moteur processeur (wllama), indépendant du GPU ===== */
+let WLL=null;const WLLIB='https://cdn.jsdelivr.net/npm/@wllama/wllama/esm/index.js',WLLWASM='https://cdn.jsdelivr.net/npm/@wllama/wllama/esm/wasm-from-cdn.js';
+const CPUM=[{id:'cpu-05',n:'Léger',by:'Alibaba · Qwen 2.5 · 0,5 Md',g:'≈ 0,5 Go',repo:'Qwen/Qwen2.5-0.5B-Instruct-GGUF',file:'qwen2.5-0.5b-instruct-q4_k_m.gguf',d:'Le plus rapide. Conseillé pour commencer.'},
+ {id:'cpu-15',n:'Équilibré',by:'Alibaba · Qwen 2.5 · 1,5 Md',g:'≈ 1,1 Go',repo:'Qwen/Qwen2.5-1.5B-Instruct-GGUF',file:'qwen2.5-1.5b-instruct-q4_k_m.gguf',d:'Plus fiable, mais plus lent.'}];
+async function ensureCPU(prog){if(WLL)return WLL;const m=CPUM.find(x=>x.id===cfg.cpuModel);if(!m)return null;
+ if(!cfg.net&&!(cfg.cpuInstalled&&cfg.cpuInstalled.length)){if(confirm('Autoriser l\'accès internet (https) pour télécharger le moteur et le modèle ?')){cfg.net=true;saveCfg()}else throw new Error('Accès internet refusé.')}
+ const lib=await import(WLLIB),wasm=await import(WLLWASM);const w=new lib.Wllama(wasm.default);
+ await w.loadModelFromHF({repo:m.repo,file:m.file},{n_gpu_layers:0,n_ctx:2048,progressCallback:({loaded,total})=>{if(prog)prog(total?loaded/total:0)}});WLL=w;return w}
+async function purgeCPU(){WLL=null;try{const root=await navigator.storage.getDirectory();for await(const [name] of root.entries())await root.removeEntry(name,{recursive:true})}catch(e){}cfg.cpuInstalled=[];cfg.cpuModel='';saveCfg()}
+const _ask3=AI.ask;AI.ask=async function(prompt){if((cfg.engine||'cpu')!=='cpu')return _ask3(prompt);const t0=Date.now();aiBusy('🧠 …');
+ try{const w=await ensureCPU(p=>aiBusy('🧠 '+Math.round(p*100)+'%'));if(!w)throw new Error('Aucun modèle processeur installé. Va dans Plus > IA locale.');
+  const r=await w.createChatCompletion({messages:[{role:'user',content:prompt}],max_tokens:500,temperature:.2,top_k:40,top_p:.9});const t=String(r.choices[0].message.content||'');
+  if(garbage(t))throw new Error('Le modèle répond n\'importe quoi. Essaie l\'autre modèle.');logAI(prompt,t0,true);return t}catch(e){logAI(prompt,t0,false,e.message);throw e}finally{aiIdle()}};
+function cpuCard(){const c=h('div',{class:'card'},h('b',{},'Moteur d\'IA'),h('p',{class:'mut'},'Le moteur « processeur » n\'utilise pas le processeur graphique : il évite les pannes propres à certains téléphones (dont le Pixel 10, dont le GPU gère mal WebGPU). Plus lent, mais correct.'));
+ c.append(h('label',{},'Moteur utilisé',h('select',{onchange:e=>{cfg.engine=e.target.value;saveCfg();render()}},[['cpu','Processeur (recommandé)'],['gpu','Processeur graphique WebGPU']].map(([v,l])=>h('option',{value:v,selected:(cfg.engine||'cpu')===v},l)))));
+ const st=h('p',{class:'mut'},cfg.cpuModel?'Modèle actif : '+cfg.cpuModel:'Aucun modèle processeur.');const pg=h('div',{class:'prog'},h('i'));c.append(st,pg);const inst=()=>cfg.cpuInstalled||[];
+ CPUM.forEach(m=>{const tag=h('span',{class:'tag'},inst().includes(m.id)?(cfg.cpuModel===m.id?'actif':'installé'):'non installé');
+  c.append(h('div',{style:'background:var(--p2);border-radius:14px;padding:12px;margin:10px 0'},h('div',{class:'row'},h('b',{style:'font-size:18px'},m.n),tag,h('span',{class:'mut',style:'margin-left:auto'},m.g)),h('div',{class:'mut'},m.by),h('div',{},m.d),
+   h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:async()=>{const prev=cfg.cpuModel;try{st.textContent='Préparation…';cfg.cpuModel=m.id;cfg.engine='cpu';WLL=null;await ensureCPU(p=>{pg.firstChild.style.width=Math.round(p*100)+'%';st.textContent='Téléchargement / chargement : '+Math.round(p*100)+' %'});cfg.cpuInstalled=[...new Set([...inst(),m.id])];saveCfg();st.textContent='✔ '+m.n+' prêt. Lance le test.';render()}catch(e){cfg.cpuModel=prev;WLL=null;saveCfg();st.textContent='Échec : '+e.message}}},inst().includes(m.id)?'Activer':'Télécharger'))))});
+ c.append(h('div',{class:'row'},h('button',{class:'pri',onclick:aiSelfTest},'Tester le modèle actif'),inst().length?h('button',{class:'dg',onclick:async()=>{if(!confirm('Supprimer les modèles processeur de ce téléphone ?'))return;await purgeCPU();render()}},'Tout supprimer'):null));return c}
 
 (async()=>{await Promise.race([DB.open(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('La base locale ne répond pas (IndexedDB bloquée).')),8000))]);await load();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();applyTheme();render();window.__ok=1;if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})().catch(e=>{$('#main').textContent='Erreur : '+e.message;__show(e.message)});
 </script></body></html>

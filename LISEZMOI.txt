@@ -1,4 +1,4 @@
-COMPAGNON DE VOYAGE - version 10.2
+COMPAGNON DE VOYAGE - version 10.4
 ===================================
 
 CONTENU DU PACKAGE
@@ -15,7 +15,7 @@ MISE EN LIGNE (GitHub Pages)
      (Add file > Upload files). Remplacez les anciens.
   3. Attendez une minute, puis ouvrez l'adresse de l'application
      et rechargez la page deux fois.
-  4. Tout en bas de l'onglet Plus, vous devez lire : Version 10.2.
+  4. Tout en bas de l'onglet Plus, vous devez lire : Version 10.4.
 
 EN CAS DE PROBLEME
   - Ouvrez  .../diag.html  : version, taille du fichier, erreurs, base locale.
