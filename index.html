@@ -55,6 +55,10 @@ details.st summary:after{content:"›";margin-left:auto;font-size:26px;color:var
 .drow b{font-size:17px;line-height:1.3}
 .prog{height:12px;background:var(--p2);border-radius:8px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--a);width:0;transition:width .3s}
 .map .mz{position:absolute;right:10px;width:44px;height:44px;padding:0;font-size:24px;z-index:3;background:#fffd;box-shadow:0 1px 4px #0004}.brand{cursor:pointer}
+.pill{flex:none;border:0;border-radius:20px;padding:3px 10px;font-size:12px;background:var(--p2)}.pill.valide{background:#dff0e6;color:#2d6a4a}.pill.adefinir{background:#fdebc8;color:#8a5a00}.pill.ecarte{background:#f6d6d2;color:#a23b2e}
+.it{display:flex;gap:8px;align-items:flex-start}.it>div{flex:1}.it.off>div{text-decoration:line-through;opacity:.5}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.tabs button{flex:none}.tabs button.on{background:var(--a);color:#fff}
+.num{text-align:right;white-space:nowrap}.call{display:inline-block;background:var(--a);color:#fff;border-radius:12px;padding:8px 14px;text-decoration:none;font-weight:600}
 </style></head><body>
 <header><div class="brand">Compagnon</div><select id="projSel"></select></header><main id="main"></main><nav id="nav"></nav>
 <script>
@@ -89,9 +93,9 @@ function form(title,fields,vals,onSave){const d=h('dialog');const f=h('form');co
 function info(title,...c){const d=h('dialog');d.append(h('h2',{},title),...c,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();return d}
 const CATS=['Transport','Hébergement','Repas','Visites','Achats','Santé','Autre'];
 const FIELDS={
- idee:[{k:'title',l:'Titre'},{k:'address',l:'Adresse / lieu'},{k:'lat',l:'Latitude',t:'number'},{k:'lon',l:'Longitude',t:'number'},{k:'cost',l:'Coût estimé (€)',t:'number'},{k:'dur',l:'Durée de visite (h)',t:'number'},{k:'closed',l:'Jours de fermeture (ex: lun, mar)'},{k:'tags',l:'Étiquettes (séparées par des virgules)'},{k:'url',l:'Lien https'},{k:'notes',l:'Notes',t:'textarea'}],
+ idee:[{k:'title',l:'Titre'},{k:'address',l:'Adresse / lieu'},{k:'lat',l:'Latitude',t:'number'},{k:'lon',l:'Longitude',t:'number'},{k:'costLow',l:'Coût bas (€)',t:'number'},{k:'costHigh',l:'Coût haut (€)',t:'number'},{k:'dur',l:'Durée de visite (h)',t:'number'},{k:'closed',l:'Jours de fermeture (ex: lun, mar)'},{k:'tags',l:'Étiquettes (séparées par des virgules)'},{k:'url',l:'Lien https'},{k:'notes',l:'Notes',t:'textarea'}],
  reservation:[{k:'title',l:'Titre'},{k:'sub',l:'Type',t:'select',o:['Hébergement','Transport','Activité','Restaurant']},{k:'date',l:'Date et heure',t:'datetime-local'},{k:'address',l:'Lieu'},{k:'ref',l:'Référence'},{k:'cost',l:'Prix (€)',t:'number'},{k:'paid',l:'Payé',t:'select',o:['Non','Oui']},{k:'url',l:'Lien https'},{k:'notes',l:'Notes',t:'textarea'}],
- depense:[{k:'title',l:'Libellé'},{k:'cost',l:'Montant (€)',t:'number'},{k:'cat',l:'Catégorie',t:'select',o:CATS},{k:'date',l:'Date',t:'date'},{k:'notes',l:'Notes',t:'textarea'}],
+ depense:[{k:'title',l:'Libellé'},{k:'cost',l:'Montant (€)',t:'number'},{k:'cat',l:'Catégorie',t:'select',o:CATS},{k:'day',l:'Jour n° du voyage',t:'number'},{k:'date',l:'Date',t:'date'},{k:'notes',l:'Notes',t:'textarea'}],
  carnet:[{k:'title',l:'Titre'},{k:'date',l:'Date',t:'date'},{k:'space',l:'Espace',t:'select',o:['voyage','memoire']},{k:'address',l:'Lieu'},{k:'people',l:'Personnes rencontrées'},{k:'tags',l:'Étiquettes'},{k:'notes',l:'Texte / anecdote',t:'textarea'}],
  formalite:[{k:'title',l:'Point à vérifier'},{k:'notes',l:'Détail',t:'textarea'},{k:'url',l:'Source officielle (https)'},{k:'verified',l:'Vérifié le',t:'date'}],
  document:[{k:'title',l:'Document'},{k:'notes',l:'Note (évite les numéros sensibles)',t:'textarea'},{k:'date',l:"Date d'expiration",t:'date'}]};
@@ -101,7 +105,7 @@ async function delFiche(f){if(!confirm('Supprimer « '+f.title+' » ?'))return;f
 
 /* ---------- photos ---------- */
 function shrink(file,max=1600){return new Promise(res=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);res(b)},'image/jpeg',.85)};i.onerror=()=>res(file);i.src=u})}
-function addPhotos(f){const inp=h('input',{type:'file',accept:'image/*',multiple:true});inp.onchange=async()=>{for(const file of inp.files){const b=await shrink(file);const id=uid();await DB.put('media',{id,blob:b});f.photos.push(id)}await DB.put('fiches',f);await refresh()};inp.click()}
+function addPhotos(f){const inp=h('input',{type:'file',accept:'image/*',multiple:true});inp.onchange=async()=>{for(const file of inp.files){const b=await shrink(file,cfg.photoMax||1600);const id=uid();await DB.put('media',{id,blob:b,src:'perso'});f.photos.push(id)}await DB.put('fiches',f);await refresh()};inp.click()}
 function photos(f){const w=h('div',{class:'ph'});(f.photos||[]).forEach(async id=>{const m=await DB.get('media',id);if(!m)return;const url=URL.createObjectURL(m.blob);
  w.append(h('div',{},h('img',{src:url,alt:'',onclick:()=>info(f.title,h('img',{src:url,style:'width:100%;border-radius:8px'}))}),h('b',{title:'Retirer',onclick:async()=>{if(!confirm('Retirer cette photo ?'))return;f.photos=f.photos.filter(x=>x!==id);await DB.del('media',id);await DB.put('fiches',f);await refresh()}},'×')))});return w}
 
@@ -150,12 +154,12 @@ async function draft(entries,style){const base=entries.map(e=>`- ${e.title}${e.a
 /* ---------- vues ---------- */
 const V={};
 const TABS=[['voyage','Voyage','🧭'],['jour','Jour','📅'],['carte','Carte','🗺️'],['carnet','Carnet','📖'],['plus','Plus','☰']];
-const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos'};
+const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos',pays:'Urgences & formalités',budget:'Budget',decisions:'Décisions & cohérence'};
 function go(v){S.view=v;render();scrollTo(0,0)}
 function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');
  $('#nav').replaceChildren(...TABS.map(([k,l,i])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{class:'ic'},i),l)));
  const s=$('#projSel');s.replaceChildren(...S.projets.map(p=>h('option',{value:p.id,selected:p.id===S.cur},p.name)));s.onchange=()=>{S.cur=s.value;localStorage.setItem('cur',S.cur);S.day=0;render()};
- const m=$('#main');m.replaceChildren();if(SUB[S.view])m.append(h('button',{class:'back',onclick:()=>go('plus')},'‹ Plus'));V[S.view](m)}
+ const m=$('#main');m.replaceChildren();if(SUB[S.view]){const bk=BACK[S.view]||'plus';m.append(h('button',{class:'back',onclick:()=>go(bk)},bk==='plus'?'‹ Plus':'‹ Voyage'))}V[S.view](m)}
 const PAL=['#b5502e','#3f6b5a','#8a6d2b','#3b5b8c','#7a4a78','#a23b4f','#4d7f8a'];
 const isStage=f=>/Étape/.test(f.tags||'');
 const hasXY=f=>f.lat!=null&&f.lat!==''&&f.lon!=null&&f.lon!=='';
@@ -165,7 +169,7 @@ function maxDay(){return Math.max(0,...S.fiches.filter(f=>inP(f,'idee')).map(f=>
 function todayDay(){const p=P();if(!p.start)return 1;const n=Math.floor((Date.now()-new Date(p.start+'T00:00:00'))/864e5)+1;return n>=1&&n<=maxDay()?n:1}
 const dayFiches=n=>S.fiches.filter(f=>inP(f,'idee')&&f.day===n&&!isStage(f)).sort((a,b)=>(a.order||0)-(b.order||0));
 function stages(){const all=S.fiches.filter(f=>inP(f,'idee')&&isStage(f));const first=c=>{const d=S.fiches.filter(f=>inP(f,'idee')&&f.day&&norm(f.address)===norm(c)).map(f=>f.day);return d.length?Math.min(...d):999};
- return all.map(f=>({f,name:f.address||f.title,nights:+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0),d:first(f.address||f.title)})).sort((a,b)=>a.d-b.d)}
+ return all.map(f=>({f,name:f.address||f.title,nights:+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0),d:first(f.address||f.title)})).sort((a,b)=>a.d-b.d||((b.f.photos||[]).length-(a.f.photos||[]).length)).filter((s,i,a)=>a.findIndex(x=>norm(x.f.title)===norm(s.f.title))===i)}
 const colorOf=(c,st)=>{const i=st.findIndex(s=>norm(s.name)===norm(c));return PAL[(i<0?0:i)%PAL.length]};
 function empty(m){m.append(h('div',{class:'card',style:'text-align:center;padding:30px 18px'},h('div',{style:'font-size:42px'},'🧭'),h('h2',{},'Ton voyage commence ici'),h('p',{class:'mut'},'Colle ton itinéraire (même en vrac) : il est découpé en étapes et en jours, tu valides.'),h('div',{class:'row',style:'justify-content:center'},h('button',{class:'pri',onclick:()=>importText('')},'📥 Coller un itinéraire'),h('button',{onclick:()=>go('collecteur')},'Ajouter une idée'))))}
 
@@ -174,11 +178,11 @@ V.voyage=m=>{const p=P();const st=stages();const md=maxDay();const nights=st.red
  let cd='';if(p.start){const n=Math.ceil((new Date(p.start+'T00:00:00')-Date.now())/864e5);cd=n>0?'J-'+n:''}
  m.append(h('div',{class:'hero'},h('small',{},cd||'Voyage'),h('h1',{},p.name),h('p',{},[p.dest,p.start&&fmtD(p.start)].filter(Boolean).join(' · ')||'Renseigne les dates dans Plus > Projets'),h('div',{class:'chips'},h('span',{},(md||0)+' jours'),h('span',{},nights+' nuits'),h('span',{},st.length+' étapes'),h('span',{},fi.filter(f=>f.kind==='carnet').length+' souvenirs'))));
  if(!fi.filter(f=>f.kind==='idee').length)return empty(m);
- if(st.length)m.append(h('h3',{},'Étapes'),h('div',{class:'scroller'},st.map((s,i)=>h('div',{class:'sc'},thumb(s.f,'imgc',PAL[i%PAL.length]),h('div',{class:'tx'},h('b',{},s.name),h('span',{class:'mut'},s.nights?s.nights+' nuits':''))))));
+ if(st.length)m.append(h('h3',{},'Étapes'),h('div',{class:'scroller'},st.map((s,i)=>h('div',{class:'sc',onclick:()=>openCity(s.name)},thumb(s.f,'imgc',PAL[i%PAL.length]),h('div',{class:'tx'},h('b',{},s.name),h('span',{class:'mut'},s.nights?s.nights+' nuits':''))))));
  const groups=[];for(let n=1;n<=md;n++){const L=dayFiches(n);const city=(L.find(f=>f.address)||{}).address||'Autre';let g=groups[groups.length-1];if(!g||norm(g.city)!==norm(city)){g={city,days:[]};groups.push(g)}g.days.push({n,L})}
- const today=todayDay();m.append(h('h3',{},'Jour par jour'));
+ const today=todayDay();m.append(askBox(),quickActions(),h('h3',{},'Jour par jour'));
  groups.forEach((g,gi)=>{const sf=st.find(s=>norm(s.name)===norm(g.city));const col=colorOf(g.city,st);const a=g.days[0].n,b=g.days[g.days.length-1].n;const da=dayDate(a),db=dayDate(b);const sh=x=>x.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-  const d=h('details',{class:'st',open:p.start?g.days.some(x=>x.n===today):gi===0});
+  const d=h('details',{class:'st','data-city':norm(g.city),open:p.start?g.days.some(x=>x.n===today):gi===0});
   d.append(h('summary',{},thumb(sf&&sf.f,'sthumb',col),h('div',{},h('b',{style:'font-size:19px'},g.city),h('div',{class:'mut'},(a===b?'Jour '+a:'Jours '+a+' à '+b)+(sf&&sf.nights?' · '+sf.nights+' nuits':'')+(da?' · '+sh(da)+(a===b?'':' → '+sh(db)):'')))));
   g.days.forEach(({n,L})=>{const f0=L[0];const t=f0?f0.title.replace(/^Jour\s+\d+\s*[—–-]\s*/,''):'Jour '+n;const cnt=f0&&/^Jour/.test(f0.title)&&f0.notes?f0.notes.split('\n').filter(Boolean).length:L.length;const dd=dayDate(n);
    d.append(h('div',{class:'drow',style:'--c:'+col,onclick:()=>{S.day=n;go('jour')}},h('div',{class:'dn'},n),h('div',{},h('b',{},t),h('div',{class:'mut'},[dd&&dd.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}),cnt+' point'+(cnt>1?'s':'')].filter(Boolean).join(' · ')))))});m.append(d)});
@@ -192,10 +196,10 @@ V.jour=m=>{const md=maxDay();if(!md)return empty(m);let n=Math.max(1,Math.min(md
  const WD=['dim','lun','mar','mer','jeu','ven','sam'];const tl=h('div',{class:'tl'});
  L.forEach(f=>{const lines=/^Jour\s+\d+/.test(f.title)&&f.notes?f.notes.split('\n').map(x=>x.replace(/^•\s*/,'')).filter(Boolean):[f.title+(f.notes?' — '+f.notes:'')];f.done=f.done||[];
   if(dd&&f.closed&&f.closed.toLowerCase().includes(WD[dd.getDay()]))tl.append(h('div',{class:'warn'},'⚠ '+f.title+' : fermé ce jour-là'));
-  lines.forEach((t,i)=>tl.append(h('div',{class:'it'+(f.done.includes(i)?' done':''),onclick:async()=>{f.done=f.done.includes(i)?f.done.filter(x=>x!==i):[...f.done,i];await DB.put('fiches',f);render()}},t)))});
+  lines.forEach((t,i)=>{const s=lstat(f,i);tl.append(h('div',{class:'it'+(f.done.includes(i)?' done':'')+(s==='ecarte'?' off':''),onclick:async()=>{f.done=f.done.includes(i)?f.done.filter(x=>x!==i):[...f.done,i];await DB.put('fiches',f);render()}},h('div',{},t),h('button',{class:'pill '+s,onclick:async e=>{e.stopPropagation();await setL(f,i,NEXT[s]);render()}},LBL[s])))})});
  if(!L.length)tl.append(h('p',{class:'mut'},'Rien de prévu ce jour-là.'));m.append(tl);
  if(dd){const iso=localISO(dd);const R=S.fiches.filter(f=>inP(f,'reservation')&&(f.date||'').slice(0,10)===iso);if(R.length)m.append(h('h3',{},'Réservations'),R.map(f=>ficheCard(f)))}
- m.append(h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',date:dd?localISO(dd):localISO(new Date())}),true)},'+ Dépense'),h('button',{onclick:()=>editFiche(newFiche('carnet',{date:dd?localISO(dd):localISO(new Date()),address:city}),true)},'+ Souvenir'),L[0]&&h('button',{onclick:()=>editFiche(L[0])},'Modifier')))}
+ m.append(h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',day:n,date:dd?localISO(dd):localISO(new Date())}),true)},'+ Dépense'),h('button',{onclick:()=>editFiche(newFiche('carnet',{date:dd?localISO(dd):localISO(new Date()),address:city}),true)},'+ Souvenir'),L[0]&&h('button',{onclick:()=>editFiche(L[0])},'Modifier')))}
 
 function mapView(pts,W,H){const box=h('div',{class:'map',style:`width:${W}px;height:${H}px;touch-action:none`});
  const mer=(lat,lon,z)=>{const s=256*2**z,r=rad(lat);return[(lon+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]};
@@ -229,13 +233,13 @@ V.carte=m=>{m.append(h('h2',{},'Carte'));let st=stages().filter(s=>hasXY(s.f)).m
  m.append(h('p',{class:'mut'},'Glisse pour déplacer, pince ou boutons +/− pour zoomer, ⌖ pour tout voir. '+(cfg.net?'Fond OpenStreetMap actif.':'Fond de carte désactivé (accès internet coupé) : schéma seul.')));
  st.forEach((s,i)=>{if(i===st.length-1)return;const n=st[i+1];const km=hav(s,n)*cfg.road;m.append(h('div',{class:'card row'},h('b',{},(i+1)+'. '+s.name+' → '+n.name),h('span',{class:'mut',style:'margin-left:auto'},'~'+Math.round(km)+' km · '+(km/cfg.speed).toFixed(1)+' h')))})}
 
-V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['🏠','Mes voyages','Reprendre, créer ou supprimer un voyage','home'],['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
+V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['🛂','Urgences & formalités','Numéros et démarches du voyage en cours','pays'],['💶','Budget','Bas, haut, réel : jour, semaine, mois, pays','budget'],['✅','Décisions & cohérence','Validé, à définir, écarté, doublons','decisions'],['🏠','Mes voyages','Reprendre, créer ou supprimer un voyage','home'],['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
  R.forEach(([i,t,d,a])=>m.append(h('div',{class:'pm',onclick:()=>typeof a==='function'?a():go(a)},h('div',{class:'i'},i),h('div',{},h('b',{},t),h('div',{class:'mut'},d)))))}
-function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
+function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.costLow!=null||f.costHigh!=null)&&h('span',{class:'tag'},eur(f.costLow||0)+' – '+eur(f.costHigh||f.costLow||0)),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
  if(f.address)c.append(h('div',{class:'mut'},f.address));if(f.date)c.append(h('div',{class:'mut'},f.kind==='reservation'?new Date(f.date).toLocaleString('fr-FR'):fmtD(f.date)));
  if(f.notes)c.append(h('div',{style:'white-space:pre-wrap'},f.notes));if(f.url)c.append(link(f.url));if(f.verified)c.append(h('div',{class:'mut'},'Vérifié le '+fmtD(f.verified)));
- if(f.photos&&f.photos.length)c.append(photos(f));if((f.credits||[]).length)c.append(h('div',{class:'mut'},'Photo : '+f.credits.join(' · ')));
- c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>thumbFor(f)},'🖼 Vignette'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
+ if(f.photos&&f.photos.length)c.append(photos(f));if((f.credits||[]).length)c.append(h('div',{class:'mut'},'Photo : '+f.credits.join(' · ')));if(f.priceSrc)c.append(h('div',{class:'mut'},'Tarif : '+f.priceSrc+' · '+fmtD(f.priceDate)+' (indicatif)'));
+ c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>thumbFor(f)},'🖼 Vignette'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>priceFor(f)},'💴 Tarifs'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
 
 V.accueil=m=>{const fi=S.fiches.filter(f=>inP(f));const p=P();const dep=fi.filter(f=>f.kind==='depense').reduce((a,f)=>a+(f.cost||0),0);
  const res=fi.filter(f=>f.kind==='reservation').reduce((a,f)=>a+(f.cost||0),0);const est=fi.filter(f=>f.kind==='idee'&&f.day).reduce((a,f)=>a+(f.cost||0),0);
@@ -260,7 +264,7 @@ function parseText(t,perBullet){const out=[];out.skipped=[];let city='',cur=null
  for(const raw of t.split(/\r?\n/)){const r=raw.trim();if(!r)continue;
   if(r.startsWith('|')){const c=r.split('|').slice(1,-1).map(clean);if(c.every(x=>/^[-: ]*$/.test(x)))continue;
    const dm=c[0].match(/^(\d{1,2})(?:er)?\s+([a-zéèûô]+)/i),mi=dm?MOIS.indexOf(norm(dm[2])):-1;
-   if(dm&&mi>=0&&c[1]){if(!base){base={m:mi,d:+dm[1]};off=maxJ}const n=Math.round((Date.UTC(2027+(mi<base.m?1:0),mi,+dm[1])-Date.UTC(2027,base.m,base.d))/864e5)+1+off;const sent=splitItems(c[1]);const ttl=sent.slice(0,2).join(', ').slice(0,60);
+   if(dm&&mi>=0&&c[1]){if(!base){base={m:mi,d:+dm[1]};off=maxJ}const n=Math.round((Date.UTC(2027+(mi<base.m?1:0),mi,+dm[1])-Date.UTC(2027,base.m,base.d))/864e5)+1+off;const sent=splitItems(c[1]);const ttl=(sent[0].length>=16?sent[0]:sent.slice(0,2).join(', ')).slice(0,60);
     out.push({kind:'idee',title:'Jour '+n+' — '+ttl,notes:sent.map(x=>'• '+x).join('\n'),tags:'Jour'+(city?', '+city:''),day:n,order:1,address:city,...gaz(city),on:true});continue}
    const nm=c[1]&&c[1].match(/(\d+)\s*nuits?/i);if(c.length>=2&&nm&&!/total/i.test(c[0])){stage(c[0],nm[1],c[2]);continue}
    if(c[0]&&/→/.test(c[0])&&c.length>=2)out.push({kind:'reservation',sub:'Transport',title:c[0],notes:c.slice(1).filter(Boolean).join(' — '),paid:'Non',on:true});else if(!/^(etape|date|liaison|ville|jour|total)/.test(norm(c[0])))out.skipped.push(c.join(' | ').slice(0,70));continue}
@@ -377,7 +381,7 @@ async function wikiPhoto(q){const r=await net('https://fr.wikipedia.org/w/api.ph
  try{const i=await net('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles='+encodeURIComponent('File:'+pg.pageimage));const e=Object.values(i.query.pages)[0].imageinfo[0].extmetadata;credit=(strip(e.Artist&&e.Artist.value)||'auteur inconnu')+' — '+((e.LicenseShortName&&e.LicenseShortName.value)||'licence à vérifier')+' — Wikimedia Commons'}catch(e){}
  const resp=await fetch(pg.thumbnail.source,{referrerPolicy:'no-referrer',credentials:'omit'});if(!resp.ok)return null;return{blob:await resp.blob(),credit}}
 async function thumbFor(f,quiet){const q=isStage(f)?(f.address||f.title):f.title;const r=await wikiPhoto(q).catch(e=>{if(!quiet)alert(e.message);throw e});if(!r){if(!quiet)alert('Aucune image trouvée pour « '+q+' ».');return}
- const id=uid();await DB.put('media',{id,blob:r.blob});f.photos=[...(f.photos||[]),id];f.credits=[...(f.credits||[]),r.credit];await DB.put('fiches',f);if(!quiet)refresh()}
+ const id=uid();await DB.put('media',{id,blob:r.blob,src:'vignette'});f.photos=[...(f.photos||[]),id];f.credits=[...(f.credits||[]),r.credit];await DB.put('fiches',f);if(!quiet)refresh()}
 V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèle et les vignettes sont enregistrés sur ton appareil. Les téléchargements partent uniquement sur ton clic, en https.'));
  m.append(h('div',{class:'card'},h('label',{style:'color:var(--t);display:flex;gap:12px;align-items:center'},h('input',{type:'checkbox',checked:cfg.net,style:'width:24px;height:24px;flex:none',onchange:e=>{cfg.net=e.target.checked;saveCfg()}}),'Autoriser l\'accès internet (https) pour télécharger modèles et vignettes'),h('div',{class:'mut'},'WebGPU : '+(navigator.gpu?'disponible':'ABSENT — les modèles WebLLM ne pourront pas tourner sur ce navigateur'))));
  const c1=h('div',{class:'card'},h('b',{},'1. Gemini Nano (Chrome)'));const s1=h('p',{class:'mut'},'Vérification…');const pg=h('div',{class:'prog'},h('i'));c1.append(s1,pg);
@@ -396,9 +400,12 @@ V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèl
  c2.append(h('button',{onclick:async()=>{s2.textContent='Test en cours…';try{const t0=Date.now();const r=await AI.ask('Réponds en une phrase en français : quelle est la capitale de la Corée du Sud ?');s2.textContent='Réponse en '+Math.round((Date.now()-t0)/1000)+' s : '+r}catch(e){s2.textContent=e.message}}},'Tester le modèle actif'));
  const c3=h('div',{class:'card'},h('b',{},'3. Vignettes des lieux (Wikipédia / Wikimedia Commons)'),h('p',{class:'mut'},'Une image par étape, enregistrée sur l\'appareil avec son auteur et sa licence.'));const s3=h('p',{class:'mut'});
  c3.append(h('button',{class:'pri',onclick:async()=>{const st=stages().filter(s=>!(s.f.photos&&s.f.photos.length));if(!st.length){s3.textContent='Toutes les étapes ont déjà une vignette.';return}for(let i=0;i<st.length;i++){s3.textContent='('+(i+1)+'/'+st.length+') '+st[i].name+'…';try{await thumbFor(st[i].f,true)}catch(e){s3.textContent=e.message;return}await new Promise(r=>setTimeout(r,700))}s3.textContent='Terminé.';await load()}},'Récupérer les vignettes des étapes'),s3);
- const c4=h('div',{class:'card'},h('b',{},'Stockage'));const s4=h('p',{class:'mut'},'…');c4.append(s4);if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>s4.textContent='Utilisé : '+Math.round(e.usage/1048576)+' Mo sur '+Math.round(e.quota/1048576)+' Mo disponibles.');
+ const c4=h('div',{class:'card'},h('b',{},'Stockage'));const s4=h('div',{class:'mut'},'Calcul…');c4.append(s4,h('label',{},'Taille maximale des photos personnelles importées',h('select',{onchange:e=>{cfg.photoMax=+e.target.value;saveCfg()}},[[1000,'Économe (1000 px)'],[1600,'Standard (1600 px)'],[2400,'Haute (2400 px)']].map(([v,l])=>h('option',{value:v,selected:(cfg.photoMax||1600)===v},l)))));
+ (async()=>{try{const e=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():{usage:0,quota:0};const md=await DB.all('media');const byId={};S.fiches.forEach(f=>(f.photos||[]).forEach((id,i)=>{byId[id]=(f.credits&&i<f.credits.length)?'vignette':'perso'}));let pv=0,ps=0,nv=0,np=0;md.forEach(x=>{const k=x.src||byId[x.id]||'perso';const s=x.blob&&x.blob.size||0;if(k==='vignette'){nv++;pv+=s}else{np++;ps+=s}});
+  const mo=x=>Math.round(x/1048576*10)/10;const other=Math.max(0,e.usage-pv-ps);const per=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;
+  s4.replaceChildren(h('div',{},'Photos personnelles : '+np+' · '+mo(ps)+' Mo'),h('div',{},'Vignettes des lieux : '+nv+' · '+mo(pv)+' Mo'),h('div',{},'Modèles IA, moteur et application : ≈ '+mo(other)+' Mo'),h('div',{},h('b',{},'Total : '+mo(e.usage)+' Mo sur '+mo(e.quota)+' Mo autorisés')),h('div',{class:per?'ok':'warn'},per?'✔ Stockage protégé : le navigateur ne l\'efface pas de lui-même.':'⚠ Stockage non protégé : le navigateur peut l\'effacer si le téléphone manque de place. Exporte une sauvegarde.'))}catch(x){s4.textContent=x.message}})();
  m.append(c1,c2,c3,c4)}
-const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.4'))};
+const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.5'))};
 
 function projStats(p){const fs=S.fiches.filter(f=>f.project===p.id&&f.kind==='idee');const st=fs.filter(isStage);return{days:Math.max(0,...fs.map(f=>f.day||0)),stages:st.length,nights:st.reduce((a,f)=>a+(+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0)),0)}}
 function dayGroups(pid){const ds=S.fiches.filter(f=>f.project===pid&&f.kind==='idee'&&f.day&&hasXY(f)&&!isStage(f));return[ds.filter(f=>+f.lon<129.8),ds.filter(f=>+f.lon>=129.8)]}
@@ -413,6 +420,114 @@ V.home=m=>{m.append(h('h2',{},'Mes voyages'));const cur=P();
   fix&&h('div',{class:'warn'},'⚠ Les jours de la Corée et du Japon se chevauchent (tous deux numérotés depuis 1).'),
   h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>{S.cur=p.id;localStorage.setItem('cur',p.id);S.day=0;go('voyage')}},'Ouvrir'),fix&&h('button',{onclick:()=>fixDays(p.id)},'🛠 Réparer'),h('button',{onclick:()=>form('Modifier le voyage',PF,p,async o=>{Object.assign(p,o);await DB.put('projets',p);refresh()})},'Modifier'),h('button',{onclick:async()=>{p.status=p.status==='archivé'?'actif':'archivé';await DB.put('projets',p);refresh()}},p.status==='archivé'?'Réactiver':'Archiver'),h('button',{class:'dg',onclick:()=>delProject(p)},'Supprimer')))};
  S.projets.filter(p=>p.status!=='archivé').forEach(p=>m.append(card(p)));const arc=S.projets.filter(p=>p.status==='archivé');if(arc.length){m.append(h('h3',{},'Archivés'));arc.forEach(p=>m.append(card(p)))}}
+
+/* ===== 9.5 : décisions, recherche, pays, budget, tarifs ===== */
+const BACK={pays:'voyage',budget:'voyage',decisions:'voyage'};
+const OPT=/(^|[\s,;(])(ou|si|selon|au choix|option|éventuel\w*|possible|à vérifier)(?=[\s,;.):]|$)/i;
+const fLines=f=>/^Jour\s+\d+/.test(f.title)&&f.notes?f.notes.split('\n').map(x=>x.replace(/^•\s*/,'')).filter(Boolean):[f.title+(f.notes?' — '+f.notes:'')];
+const lstat=(f,i)=>(f.ls&&f.ls[i])||(OPT.test(fLines(f)[i]||'')?'adefinir':'valide');
+const LBL={valide:'✔ Validé',adefinir:'? À définir',ecarte:'✖ Écarté'},NEXT={valide:'adefinir',adefinir:'ecarte',ecarte:'valide'};
+async function setL(f,i,s){f.ls=Object.assign({},f.ls||{});f.ls[i]=s;await DB.put('fiches',f)}
+const countryOf=(lat,lon)=>lon<129.8&&lon>124&&lat>32&&lat<39.5?'Corée du Sud':(lon>=129.8&&lon<146&&lat>24&&lat<46?'Japon':'Autre');
+function dayCountry(n){const f=dayFiches(n).find(hasXY);return f?countryOf(+f.lat,+f.lon):''}
+const shortD=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
+function openCity(name){const d=document.querySelector('details[data-city="'+norm(name)+'"]');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}}
+function allLines(){const out=[];S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)).forEach(f=>fLines(f).forEach((t,i)=>out.push({n:f.day||0,city:f.address||'',text:t,f,i})));return out}
+function findDupes(pid){const seen={},del=[];const fs=S.fiches.filter(f=>f.project===pid&&['idee','reservation','formalite'].includes(f.kind)).sort((a,b)=>(b.photos||[]).length-(a.photos||[]).length||String(a.created).localeCompare(String(b.created)));
+ for(const f of fs){const k=f.kind+'|'+(f.day||0)+'|'+norm(f.title)+'|'+(f.kind==='reservation'?f.date||'':'');if(seen[k])del.push(f);else seen[k]=1}return del}
+async function delDupes(){const d=findDupes(S.cur);if(!d.length||!confirm('Supprimer '+d.length+' fiche(s) en double (les copies sans photo) ?'))return;for(const f of d){for(const x of f.photos||[])await DB.del('media',x);await DB.del('fiches',f.id)}await refresh()}
+function decisionStats(){const c={valide:0,adefinir:0,ecarte:0};allLines().forEach(l=>c[lstat(l.f,l.i)]++);return c}
+function quickActions(){const d=decisionStats(),dup=findDupes(S.cur).length;
+ return h('div',{},h('div',{class:'row',style:'margin:10px 0'},h('button',{onclick:()=>go('pays')},'🛂 Urgences & formalités'),h('button',{onclick:()=>go('budget')},'💶 Budget'),h('button',{onclick:()=>go('decisions')},'✅ Décisions · '+d.adefinir+' à définir')),
+  dup?h('div',{class:'card'},h('span',{class:'warn'},'⚠ '+dup+' fiche(s) en double détectée(s). '),h('button',{onclick:()=>go('decisions')},'Voir')):null)}
+/* recherche rapide + IA */
+const STOP=new Set('quel quelle quels quelles jour jours serai sera suis est les des une aux dans pour sur avec quand visite visiter voir tout tous'.split(' '));
+const SYN={temple:['temple','jinja','sanctuaire','dera','shrine','bouddh','pagode'],ryokan:['ryokan'],musee:['musee','museum'],marche:['marche','market'],chateau:['chateau'],hotel:['hotel','hebergement','pension','guesthouse','ryokan'],jardin:['jardin','parc'],train:['train','ktx','shinkansen','trajet'],restaurant:['restaurant','repas','cuisine','gastronom']};
+function searchTrip(q){const nq=norm(q);const toks=nq.split(/[^a-z0-9]+/).filter(t=>t.length>2&&!STOP.has(t));const st=stages();const cityHit=st.find(s=>nq.includes(norm(s.name)));
+ const tk=toks.filter(t=>!(cityHit&&norm(cityHit.name).split(/[^a-z0-9]+/).includes(t)));
+ const hit=t=>{const ts=SYN[t]||[t];return x=>ts.some(s=>x.includes(s))};
+ let L=allLines();if(cityHit)L=L.filter(l=>norm(l.city)===norm(cityHit.name));
+ const res=tk.length?L.map(l=>{const x=norm(l.text+' '+(l.f.title||''));const sc=tk.filter(t=>hit(t)(x)).length;return{...l,sc}}).filter(l=>l.sc>0).sort((a,b)=>b.sc-a.sc||a.n-b.n):L.map(l=>({...l,sc:1})).sort((a,b)=>a.n-b.n);
+ S.fiches.filter(f=>inP(f,'reservation')).forEach(f=>{const x=norm(f.title+' '+(f.notes||'')+' '+(f.address||''));if((!tk.length&&!cityHit)||(tk.length&&tk.every(t=>hit(t)(x)))){const n=dayOfDate(f.date);res.push({n,city:f.address||'',text:f.title+(f.sub?' ('+f.sub+')':''),f,i:0,sc:2,res:true})}});
+ return{cityHit,res:res.slice(0,30),tk}}
+function askBox(){const box=h('div',{class:'card'});const inp=h('input',{placeholder:'Chercher : ryokan ? temple ? Hakodate ? musée ?'});const out=h('div');
+ const run=()=>{out.replaceChildren();const q=inp.value.trim();if(!q)return;const r=searchTrip(q);
+  if(r.cityHit){const dd=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&f.day&&norm(f.address)===norm(r.cityHit.name)).map(f=>f.day);if(dd.length){const a=Math.min(...dd),b=Math.max(...dd);out.append(h('div',{class:'card',style:'background:var(--p2)'},h('b',{},r.cityHit.name+' : jours '+a+' à '+b),h('div',{class:'mut'},[dayDate(a)&&shortD(dayDate(a))+' → '+shortD(dayDate(b)),r.cityHit.nights+' nuits'].filter(Boolean).join(' · '))))}}
+  if(!r.res.length)out.append(h('p',{class:'mut'},'Aucun résultat dans ton programme.'));
+  r.res.slice(0,12).forEach(l=>{const dd=l.n?dayDate(l.n):null;out.append(h('div',{class:'card',style:'cursor:pointer;margin:6px 0',onclick:()=>{if(l.n){S.day=l.n;go('jour')}}},h('b',{},(l.n?'Jour '+l.n:'Non daté')+(dd?' · '+shortD(dd):'')+(l.city?' · '+l.city:'')),h('div',{},l.text)))});
+  if(r.res.length>12)out.append(h('p',{class:'mut'},'+ '+(r.res.length-12)+' autres résultats affinables en précisant.'));
+  out.append(h('button',{onclick:async()=>{const ctx=r.res.slice(0,14).map(l=>'Jour '+(l.n||'?')+(l.n&&dayDate(l.n)?' ('+shortD(dayDate(l.n))+')':'')+(l.city?', '+l.city:'')+' : '+l.text).join('\n');const a=h('div',{class:'card'},h('p',{class:'mut'},'IA locale en cours…'));out.append(a);
+   try{const ans=await AI.ask('Tu es l\'assistant du voyage. Réponds en français, en deux phrases maximum, uniquement à partir de ces extraits du programme. Si l\'information manque, dis-le.\nExtraits :\n'+ctx+'\nQuestion : '+q);a.replaceChildren(h('b',{},'Réponse de l\'IA locale (à vérifier)'),h('p',{},ans))}catch(e){a.replaceChildren(h('p',{class:'warn'},e.message),h('button',{onclick:()=>go('ia')},'Configurer l\'IA'))}}},'🧠 Demander à l\'IA locale'))};
+ inp.onkeydown=e=>{if(e.key==='Enter')run()};box.append(h('b',{},'Recherche rapide'),h('div',{class:'row',style:'margin-top:6px'},inp,h('button',{class:'pri',onclick:run},'OK')),out);return box}
+/* décisions et cohérence */
+function checks(){const out=[];const md=maxDay(),st=stages(),fi=S.fiches.filter(f=>inP(f)),p=P();
+ const dup=findDupes(S.cur).length;if(dup)out.push({lv:'ko',t:dup+' fiche(s) en double (import répété).',a:['Supprimer les doublons',delDupes]});
+ if(needsFix(S.cur))out.push({lv:'ko',t:'Les jours de la Corée et du Japon se chevauchent.',a:['Réparer',()=>fixDays(S.cur)]});
+ const nights=st.reduce((a,s)=>a+s.nights,0);if(md&&nights&&Math.abs(md-(nights+1))>1)out.push({lv:'wa',t:nights+' nuits dans les étapes pour '+md+' jours : écart à vérifier.'});
+ const missing=[];for(let n=1;n<=md;n++)if(!dayFiches(n).length)missing.push(n);if(missing.length)out.push({lv:'wa',t:'Jours sans programme : '+missing.slice(0,12).join(', ')+(missing.length>12?'…':'')});
+ const noDays=st.filter(s=>!fi.some(f=>f.kind==='idee'&&f.day&&!isStage(f)&&norm(f.address)===norm(s.name)));if(noDays.length)out.push({lv:'wa',t:'Étapes sans jours détaillés : '+noDays.map(s=>s.name).join(', ')});
+ const multi=[];for(let n=1;n<=md;n++){const c=[...new Set(dayFiches(n).map(f=>f.address).filter(Boolean))];if(c.length>1)multi.push(n+' ('+c.join(' + ')+')')}if(multi.length)out.push({lv:'wa',t:'Plusieurs villes le même jour : '+multi.slice(0,6).join(' ; ')+' — normal pour un jour de trajet, sinon à corriger.'});
+ const nh=st.filter(s=>!fi.some(f=>f.kind==='reservation'&&f.sub==='Hébergement'&&norm(f.title+f.address).includes(norm(s.name))));if(st.length&&nh.length)out.push({lv:'wa',t:'Hébergement non enregistré : '+nh.length+' étape(s).'});
+ const d=decisionStats();if(d.adefinir)out.push({lv:'wa',t:d.adefinir+' choix à trancher (lignes contenant « ou », « si », « selon »…).'});
+ if(!p.start)out.push({lv:'wa',t:'Date de départ absente : pas de dates, ni de jour en cours.'});
+ return out}
+V.decisions=m=>{m.append(h('h2',{},'Décisions & cohérence'));const ck=checks();
+ m.append(h('h3',{},'Contrôle de cohérence'));if(!ck.length)m.append(h('div',{class:'card ok'},'✔ Rien à signaler.'));
+ ck.forEach(c=>m.append(h('div',{class:'card'},h('div',{class:c.lv==='ko'?'warn':''},(c.lv==='ko'?'⚠ ':'• ')+c.t),c.a&&h('button',{style:'margin-top:6px',onclick:c.a[1]},c.a[0]))));
+ const st=S.decTab||'adefinir';const d=decisionStats();
+ m.append(h('h3',{},'Mes choix'),h('div',{class:'tabs'},['adefinir','valide','ecarte'].map(k=>h('button',{class:st===k?'on':'',onclick:()=>{S.decTab=k;render()}},LBL[k]+' ('+d[k]+')'))));
+ const L=allLines().filter(l=>lstat(l.f,l.i)===st).sort((a,b)=>a.n-b.n);if(!L.length)m.append(h('p',{class:'mut'},'Rien dans cette liste.'));
+ L.slice(0,80).forEach(l=>m.append(h('div',{class:'card'},h('div',{class:'mut'},(l.n?'Jour '+l.n:'Non planifié')+(l.city?' · '+l.city:'')),h('div',{style:'margin:4px 0'},l.text),h('div',{class:'row'},['valide','adefinir','ecarte'].filter(k=>k!==st).map(k=>h('button',{class:'pill '+k,style:'padding:7px 12px',onclick:async()=>{await setL(l.f,l.i,k);render()}},LBL[k]))))));
+ if(L.length>80)m.append(h('p',{class:'mut'},'80 premières lignes affichées sur '+L.length+'.'))}
+/* urgences et formalités du voyage en cours */
+const PAYS={'Corée du Sud':{urg:[['Police','112','112'],['Pompiers et ambulance','119','119'],['Urgence médicale (ligne santé citée par l\'ambassade)','1339','1339'],['Korea Travel Helpline, aide aux touristes 24 h (source secondaire)','1330','1330'],['Ambassade de France : urgence avérée, nuit et week-end','+82 10 8753 3276','+821087533276']],src:[['Ambassade de France en Corée : en cas d\'urgence','https://kr.diplomatie.gouv.fr/fr/en-cas-durgence'],['France Diplomatie : contacts utiles Corée du Sud','https://www.diplomatie.gouv.fr/fr/information-par-pays/coree-du-sud/conseils-aux-voyageurs-contacts-utiles']]},
+ 'Japon':{urg:[['Police','110','110'],['Pompiers et ambulance','119','119'],['Police de Tokyo, ligne en anglais 24 h','03-3501-0110','0335010110'],['JNTO Japan Visitor Hotline, 24 h','050-3816-2787','05038162787'],['Ambassade de France : urgences vitales uniquement','+81 80 9539 3970','+818095393970']],src:[['Ambassade de France au Japon : en cas d\'urgence','https://jp.diplomatie.gouv.fr/fr/en-cas-durgence'],['France Diplomatie : contacts utiles Japon','https://www.diplomatie.gouv.fr/fr/information-par-pays/japon/conseils-aux-voyageurs-contacts-utiles'],['JNTO : sécurité et hotline','https://www.japan.travel/fr/plan/emergencies/']]}};
+const CHECK=['Passeport : validité requise pour l\'entrée et le retour','Autorisation d\'entrée ou visa : vérifier la règle actuelle','Assurance voyage avec rapatriement','Santé : vaccins conseillés, ordonnance, médicaments autorisés','Douane : produits interdits ou limités','Argent : carte bancaire, espèces, retraits','Connexion : eSIM ou carte SIM','Transports : carte locale et applications'];
+V.pays=m=>{m.append(h('h2',{},'Urgences & formalités'),h('p',{class:'mut'},'Pour les pays de ton voyage « '+P().name+' ». Numéros relevés le 1er janvier 2027 sur les sites officiels : à revalider avant le départ.'));
+ const cs=[...new Set(stages().filter(s=>hasXY(s.f)).map(s=>countryOf(+s.f.lat,+s.f.lon)))].filter(c=>c!=='Autre');
+ if(!cs.length)m.append(h('div',{class:'card'},'Aucun pays reconnu. Ajoute des étapes géolocalisées.'));
+ cs.forEach(c=>{const I=PAYS[c];m.append(h('h3',{},c));
+  if(I){I.urg.forEach(([l,disp,tel])=>m.append(h('div',{class:'card row'},h('div',{style:'flex:1'},h('b',{},l),h('div',{class:'mut'},disp)),h('a',{class:'call',href:'tel:'+tel},'Appeler'))));m.append(h('div',{class:'card'},h('b',{},'Sources officielles'),I.src.map(([l,u])=>h('div',{style:'padding:4px 0'},link(u,l)))))}
+  m.append(h('div',{class:'card'},h('b',{},'Entrée et séjour'),h('div',{class:'mut'},'Les conditions d\'entrée changent : consulte la fiche pays sur France Diplomatie avant de partir.'),link('https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/','France Diplomatie : conseils aux voyageurs')));
+  const L=S.fiches.filter(f=>inP(f,'formalite')&&(f.tags||'').includes(c));L.forEach(f=>{const card=ficheCard(f);if(f.verified&&(Date.now()-new Date(f.verified))>90*864e5)card.prepend(h('div',{class:'warn'},'⚠ À revalider (plus de 90 jours).'));m.append(card)});
+  m.append(h('button',{onclick:async()=>{if(L.length&&!confirm('Ajouter à nouveau la check-list type ?'))return;for(const t of CHECK)await DB.put('fiches',newFiche('formalite',{title:t+' — '+c,tags:c,notes:'',url:'https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs/'}));refresh()}},'+ Check-list type pour '+c))});
+ m.append(h('div',{class:'row',style:'margin-top:12px'},h('button',{onclick:()=>editFiche(newFiche('formalite',{verified:localISO(new Date())}),true)},'+ Point personnalisé'),h('button',{onclick:()=>editFiche(newFiche('document'),true)},'+ Document')))}
+/* budget */
+function dayOfDate(ds){const p=P();if(!p.start||!ds)return 0;const n=Math.round((new Date(String(ds).slice(0,10)+'T12:00:00')-new Date(p.start+'T12:00:00'))/864e5)+1;return n>=1?n:0}
+function budgetRows(){const p=P(),md=maxDay(),al=p.allow||{};const R=[];for(let n=1;n<=md;n++){const co=dayCountry(n),a=al[co]||{};R.push({n,co,lo:+a.lo||0,hi:+a.hi||0,re:0,d:dayDate(n)})}
+ const un={lo:0,hi:0,re:0};const add=(n,lo,hi,re)=>{const r=R[n-1];const t=r||un;t.lo+=lo;t.hi+=hi;t.re+=re};
+ S.fiches.filter(f=>inP(f)).forEach(f=>{if(f.kind==='idee'&&!isStage(f)&&f.day){const lo=+(f.costLow??f.cost??0)||0,hi=+(f.costHigh??f.cost??lo)||0;add(f.day,lo,hi,0)}
+  else if(f.kind==='reservation'){const c=+f.cost||0;add(dayOfDate(f.date),c,c,0)}else if(f.kind==='depense')add(f.day||dayOfDate(f.date),0,0,+f.cost||0)});
+ return{R,un}}
+V.budget=m=>{const p=P();m.append(h('h2',{},'Budget'));const{R,un}=budgetRows();const mode=S.bMode||'total';
+ const modes=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['pays','Pays'],['total','Séjour']];
+ m.append(h('div',{class:'tabs'},modes.map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{S.bMode=k;render()}},l))));
+ const G=new Map();R.forEach(r=>{const k=mode==='jour'?'Jour '+r.n+(r.d?' · '+shortD(r.d):''):mode==='semaine'?'Semaine '+Math.ceil(r.n/7):mode==='mois'?(r.d?r.d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'Mois '+Math.ceil(r.n/30)):mode==='pays'?(r.co||'Autre'):'Séjour complet';const g=G.get(k)||{lo:0,hi:0,re:0};g.lo+=r.lo;g.hi+=r.hi;g.re+=r.re;G.set(k,g)});
+ if(un.lo||un.hi||un.re)G.set('Non daté / hors programme',un);
+ const tot=[...G.values()].reduce((a,g)=>({lo:a.lo+g.lo,hi:a.hi+g.hi,re:a.re+g.re}),{lo:0,hi:0,re:0});
+ const t=h('table',{},h('tr',{},['','Bas','Haut','Réel'].map(x=>h('th',{class:x?'num':''},x))));
+ [...G.entries()].forEach(([k,g])=>t.append(h('tr',{},h('td',{},k),h('td',{class:'num'},eur(g.lo)),h('td',{class:'num'},eur(g.hi)),h('td',{class:'num'},eur(g.re)))));
+ if(mode!=='total')t.append(h('tr',{},h('td',{},h('b',{},'Total')),h('td',{class:'num'},h('b',{},eur(tot.lo))),h('td',{class:'num'},h('b',{},eur(tot.hi))),h('td',{class:'num'},h('b',{},eur(tot.re)))));
+ m.append(h('div',{class:'card',style:'overflow:auto'},t));
+ if(p.budget)m.append(h('div',{class:'card'},'Enveloppe : '+eur(p.budget)+' · estimation haute '+eur(tot.hi)+(tot.hi>p.budget?' ⚠ dépasse l\'enveloppe':' ✔ dans l\'enveloppe')+' · réel '+eur(tot.re)));
+ const cos=[...new Set(R.map(r=>r.co).filter(Boolean))];
+ m.append(h('h3',{},'Budget de vie par jour et par pays'),h('p',{class:'mut'},'Repas, transports locaux, petits achats : ajouté à chaque jour du pays. Les montants sont à toi : rien n\'est deviné.'));
+ cos.forEach(c=>{const a=(p.allow||{})[c]||{};const sv=async()=>{p.allow=p.allow||{};p.allow[c]={lo:+lo.value||0,hi:+hi.value||0};await DB.put('projets',p);render()};const lo=h('input',{type:'number',value:a.lo||'',placeholder:'bas',onchange:sv}),hi=h('input',{type:'number',value:a.hi||'',placeholder:'haut',onchange:sv});m.append(h('div',{class:'card'},h('b',{},c+' : € par jour'),h('div',{class:'row'},lo,hi)))});
+ m.append(h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',date:localISO(new Date())}),true)},'+ Dépense réelle'),h('button',{onclick:()=>go('logistique')},'Réservations & dépenses'),h('button',{onclick:()=>form('Enveloppe',[{k:'budget',l:'Budget total (€)',t:'number'}],p,async o=>{p.budget=o.budget||0;await DB.put('projets',p);refresh()})},'Enveloppe')))}
+/* tarifs depuis Wikivoyage */
+async function priceFor(f){const d=h('dialog',{class:'bigdlg'});const box=h('div',{},h('p',{class:'mut'},'Recherche sur Wikivoyage…'));d.append(h('h2',{},'Tarifs : '+f.title),box,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();
+ try{let res=null;for(const L of ['fr','en']){const r=await net('https://'+L+'.wikivoyage.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&explaintext=1&exlimit=1&gsrsearch='+encodeURIComponent(f.title));const pg=r.query&&Object.values(r.query.pages)[0];if(pg&&pg.extract){res={pg,L};break}}
+  box.replaceChildren();const RX=/(\d[\d\s.,]*\s?(₩|won|wons|krw|¥|yen|jpy|円|€|eur|euros?))|((₩|¥|€)\s?\d[\d\s.,]*)/i;
+  const snip=res?res.pg.extract.split('\n').filter(x=>x.length<260&&RX.test(x)).slice(0,8):[];
+  if(res)box.append(h('p',{class:'mut'},'Source : Wikivoyage ('+res.L+') — page « '+res.pg.title+' », consultée le '+new Date().toLocaleDateString('fr-FR')+'. Indicatif : vérifie sur le site officiel du lieu.'),link('https://'+res.L+'.wikivoyage.org/wiki/'+encodeURIComponent(res.pg.title.replace(/ /g,'_')),'Ouvrir la page'));
+  else box.append(h('p',{},'Aucune page trouvée.'));
+  if(res&&!snip.length)box.append(h('p',{class:'mut'},'Aucun prix repéré dans cette page.'));snip.forEach(x=>box.append(h('div',{class:'card',style:'margin:6px 0'},x)));
+  const cur=h('select',{},['EUR','KRW','JPY'].map(x=>h('option',{value:x},x)));const lo=h('input',{type:'number',placeholder:'Prix bas'}),hi=h('input',{type:'number',placeholder:'Prix haut'}),rate=h('input',{type:'number',step:'any',placeholder:'1 unité = ? €'});
+  cur.onchange=()=>{rate.value=cur.value==='EUR'?1:((cfg.fx||{})[cur.value]||'')};cur.onchange();
+  box.append(h('div',{class:'card'},h('b',{},'Prix retenu'),h('div',{class:'row'},cur,lo,hi),h('label',{},'Taux de change (à saisir, il varie)',rate),
+   h('div',{class:'row'},snip.length&&h('button',{onclick:async()=>{try{const a=await AI.ask('Extraits de guide :\n'+snip.join('\n')+'\nDonne le tarif d\'entrée adulte pour « '+f.title+' » au format JSON {"low":nombre,"high":nombre,"currency":"EUR|KRW|JPY"}. Si absent : {}.');const j=JSON.parse(a.match(/\{[\s\S]*\}/)[0]);if(j.low)lo.value=j.low;if(j.high)hi.value=j.high;if(j.currency&&['EUR','KRW','JPY'].includes(j.currency)){cur.value=j.currency;cur.onchange()}}catch(e){alert('IA : '+e.message)}}},'🧠 Extraire avec l\'IA'),
+   h('button',{class:'pri',onclick:async()=>{const r=+rate.value;if(!r||(!lo.value&&!hi.value))return alert('Saisis un prix et un taux.');cfg.fx=Object.assign({},cfg.fx,{[cur.value]:r});saveCfg();f.costLow=Math.round((+lo.value||+hi.value)*r*100)/100;f.costHigh=Math.round((+hi.value||+lo.value)*r*100)/100;f.priceSrc=res?'Wikivoyage ('+res.L+') — '+res.pg.title:'saisie manuelle';f.priceDate=localISO(new Date());await DB.put('fiches',f);d.close();d.remove();refresh()}},'Enregistrer en €'))))
+ }catch(e){box.replaceChildren(h('p',{class:'warn'},e.message))}}
 
 (async()=>{await DB.open();await load();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})().catch(e=>{$('#main').textContent='Erreur : '+e.message});
 </script></body></html>
