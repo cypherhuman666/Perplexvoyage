@@ -54,6 +54,7 @@ details.st summary:after{content:"›";margin-left:auto;font-size:26px;color:var
 .dn{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .drow b{font-size:17px;line-height:1.3}
 .prog{height:12px;background:var(--p2);border-radius:8px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--a);width:0;transition:width .3s}
+.map .mz{position:absolute;right:10px;width:44px;height:44px;padding:0;font-size:24px;z-index:3;background:#fffd;box-shadow:0 1px 4px #0004}.brand{cursor:pointer}
 </style></head><body>
 <header><div class="brand">Compagnon</div><select id="projSel"></select></header><main id="main"></main><nav id="nav"></nav>
 <script>
@@ -65,7 +66,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cfg=Object.assign({net:false,speed:70,road:1.3,eurKm:0.12,perDay:3,cluster:40},JSON.parse(localStorage.getItem('cfg')||'{}'));
 const saveCfg=()=>localStorage.setItem('cfg',JSON.stringify(cfg));
-const S={fiches:[],projets:[],cur:localStorage.getItem('cur'),view:'voyage',day:0};
+const S={fiches:[],projets:[],cur:localStorage.getItem('cur'),view:'home',day:0};
 const DB={d:null,open(){return new Promise((res,rej)=>{const r=indexedDB.open('compagnon-v8',1);r.onupgradeneeded=()=>{const d=r.result;['fiches','projets','media'].forEach(n=>d.createObjectStore(n,{keyPath:'id'}))};r.onsuccess=()=>{this.d=r.result;res()};r.onerror=()=>rej(r.error)})},
 tx(s,m,f){return new Promise((res,rej)=>{const t=this.d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
 all(s){return this.tx(s,'readonly',o=>o.getAll())},put(s,v){return this.tx(s,'readwrite',o=>o.put(v))},del(s,id){return this.tx(s,'readwrite',o=>o.delete(id))},get(s,id){return this.tx(s,'readonly',o=>o.get(id))},clear(s){return this.tx(s,'readwrite',o=>o.clear())}};
@@ -106,7 +107,7 @@ function photos(f){const w=h('div',{class:'ph'});(f.photos||[]).forEach(async id
 
 /* ---------- accès internet contrôlé (https seulement, sur clic) ---------- */
 const isHttps=u=>{try{return new URL(u).protocol==='https:'}catch(e){return false}};
-async function net(url){if(!cfg.net)throw new Error("Accès internet désactivé. Active-le dans Accueil > Réglages.");if(!isHttps(url))throw new Error('Site non sécurisé (pas en https) : refusé.');const r=await fetch(url,{referrerPolicy:'no-referrer',credentials:'omit'});if(!r.ok)throw new Error('Erreur '+r.status);return r.json()}
+async function net(url){if(!cfg.net){if(confirm('Autoriser l\'accès internet (https uniquement) pour cette action ?')){cfg.net=true;saveCfg()}else throw new Error('Accès internet refusé.')}if(!isHttps(url))throw new Error('Site non sécurisé (pas en https) : refusé.');const r=await fetch(url,{referrerPolicy:'no-referrer',credentials:'omit'});if(!r.ok)throw new Error('Erreur '+r.status);return r.json()}
 function link(u,label){return isHttps(u)?h('a',{href:u,target:'_blank',rel:'noopener noreferrer nofollow',style:'color:var(--a)'},'🔒 '+(label||u)):h('span',{class:'mut'},u?'(lien non sécurisé masqué)':'')}
 async function geocode(q){const r=await net('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));return r[0]?{lat:+r[0].lat,lon:+r[0].lon,name:r[0].display_name}:null}
 async function wiki(q){const r=await net('https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=4&gsrsearch='+encodeURIComponent(q));const p=r.query&&Object.values(r.query.pages)[0];return p?{title:p.title,text:p.extract,url:'https://fr.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_'))}:null}
@@ -151,7 +152,7 @@ const V={};
 const TABS=[['voyage','Voyage','🧭'],['jour','Jour','📅'],['carte','Carte','🗺️'],['carnet','Carnet','📖'],['plus','Plus','☰']];
 const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos'};
 function go(v){S.view=v;render();scrollTo(0,0)}
-function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:'plus';
+function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');
  $('#nav').replaceChildren(...TABS.map(([k,l,i])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{class:'ic'},i),l)));
  const s=$('#projSel');s.replaceChildren(...S.projets.map(p=>h('option',{value:p.id,selected:p.id===S.cur},p.name)));s.onchange=()=>{S.cur=s.value;localStorage.setItem('cur',S.cur);S.day=0;render()};
  const m=$('#main');m.replaceChildren();if(SUB[S.view])m.append(h('button',{class:'back',onclick:()=>go('plus')},'‹ Plus'));V[S.view](m)}
@@ -196,24 +197,39 @@ V.jour=m=>{const md=maxDay();if(!md)return empty(m);let n=Math.max(1,Math.min(md
  if(dd){const iso=localISO(dd);const R=S.fiches.filter(f=>inP(f,'reservation')&&(f.date||'').slice(0,10)===iso);if(R.length)m.append(h('h3',{},'Réservations'),R.map(f=>ficheCard(f)))}
  m.append(h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',date:dd?localISO(dd):localISO(new Date())}),true)},'+ Dépense'),h('button',{onclick:()=>editFiche(newFiche('carnet',{date:dd?localISO(dd):localISO(new Date()),address:city}),true)},'+ Souvenir'),L[0]&&h('button',{onclick:()=>editFiche(L[0])},'Modifier')))}
 
-function mapView(pts,W,H){const box=h('div',{class:'map',style:`width:${W}px;height:${H}px`});const mer=(lat,lon,z)=>{const s=256*2**z,r=rad(lat);return[(lon+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]};
- const la=pts.map(p=>p.lat),lo=pts.map(p=>p.lon);const mx=Math.max(...la),mn=Math.min(...la),wx=Math.max(...lo),wn=Math.min(...lo);let z=pts.length>1?15:10;
- for(;z>1;z--){const a=mer(mx,wn,z),b=mer(mn,wx,z);if(b[0]-a[0]<W*.74&&b[1]-a[1]<H*.66)break}
- const a=mer(mx,wn,z),b=mer(mn,wx,z),ox=(a[0]+b[0])/2-W/2,oy=(a[1]+b[1])/2-H/2,N=2**z;
- if(cfg.net)for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+W)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+H)/256);ty++){if(ty<0||ty>=N)continue;box.append(h('img',{alt:'',src:`https://tile.openstreetmap.org/${z}/${((tx%N)+N)%N}/${ty}.png`,style:`left:${tx*256-ox}px;top:${ty*256-oy}px`}))}
- const XY=pts.map(p=>{const q=mer(p.lat,p.lon,z);return[q[0]-ox,q[1]-oy]});const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
- const mk=(t,at,tx)=>{const e=document.createElementNS(ns,t);for(const k in at)e.setAttribute(k,at[k]);if(tx!=null)e.textContent=tx;svg.append(e);return e};
- mk('polyline',{points:XY.map(x=>x.join(',')).join(' '),fill:'none',stroke:'#b5502e','stroke-width':3,'stroke-dasharray':'7 6','stroke-linecap':'round'});
- XY.forEach((x,i)=>{mk('circle',{cx:x[0],cy:x[1],r:14,fill:PAL[i%PAL.length],stroke:'#fff','stroke-width':3});mk('text',{x:x[0],y:x[1]+5,'text-anchor':'middle',fill:'#fff','font-size':13,'font-weight':700},i+1);mk('text',{x:x[0],y:x[1]-20,'text-anchor':'middle',fill:'#27221c','font-size':12,'font-weight':600,stroke:'#fff','stroke-width':3,'paint-order':'stroke'},pts[i].name)});
- box.append(svg);return box}
+function mapView(pts,W,H){const box=h('div',{class:'map',style:`width:${W}px;height:${H}px;touch-action:none`});
+ const mer=(lat,lon,z)=>{const s=256*2**z,r=rad(lat);return[(lon+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]};
+ const un=(x,y,z)=>{const s=256*2**z,n=Math.PI-2*Math.PI*y/s;return[180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))),x/s*360-180]};
+ const st={z:3,cx:0,cy:0};
+ const fit=()=>{const la=pts.map(p=>p.lat),lo=pts.map(p=>p.lon);const mx=Math.max(...la),mn=Math.min(...la),wx=Math.max(...lo),wn=Math.min(...lo);let z=pts.length>1?15:10;for(;z>2;z--){const a=mer(mx,wn,z),b=mer(mn,wx,z);if(b[0]-a[0]<W*.78&&b[1]-a[1]<H*.7)break}const a=mer(mx,wn,z),b=mer(mn,wx,z);st.z=z;st.cx=(a[0]+b[0])/2;st.cy=(a[1]+b[1])/2};
+ const ns='http://www.w3.org/2000/svg';
+ const draw=()=>{box.replaceChildren();const{z,cx,cy}=st,ox=cx-W/2,oy=cy-H/2,N=2**z;
+  if(cfg.net)for(let tx=Math.floor(ox/256);tx<=Math.floor((ox+W)/256);tx++)for(let ty=Math.floor(oy/256);ty<=Math.floor((oy+H)/256);ty++){if(ty<0||ty>=N)continue;box.append(h('img',{alt:'',src:`https://tile.openstreetmap.org/${z}/${((tx%N)+N)%N}/${ty}.png`,style:`left:${tx*256-ox}px;top:${ty*256-oy}px`}))}
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('style','pointer-events:none');
+  const mk=(t,at,tx)=>{const e=document.createElementNS(ns,t);for(const k in at)e.setAttribute(k,at[k]);if(tx!=null)e.textContent=tx;svg.append(e);return e};
+  const XY=pts.map(p=>{const q=mer(p.lat,p.lon,z);return[q[0]-ox,q[1]-oy]});
+  mk('polyline',{points:XY.map(x=>x.join(',')).join(' '),fill:'none',stroke:'#b5502e','stroke-width':3,'stroke-dasharray':'7 6','stroke-linecap':'round'});
+  const used=[];XY.forEach((x,i)=>{if(x[0]<-30||x[1]<-30||x[0]>W+30||x[1]>H+30)return;mk('circle',{cx:x[0],cy:x[1],r:13,fill:PAL[i%PAL.length],stroke:'#fff','stroke-width':3});mk('text',{x:x[0],y:x[1]+5,'text-anchor':'middle',fill:'#fff','font-size':13,'font-weight':700},i+1);
+   if(!used.some(u=>Math.abs(u[0]-x[0])<70&&Math.abs(u[1]-x[1])<17)){used.push(x);mk('text',{x:x[0],y:x[1]-19,'text-anchor':'middle',fill:'#27221c','font-size':12,'font-weight':600,stroke:'#fff','stroke-width':3,'paint-order':'stroke'},pts[i].name)}});
+  box.append(svg,h('button',{class:'mz',style:'top:10px',onclick:()=>zoom(1)},'+'),h('button',{class:'mz',style:'top:60px',onclick:()=>zoom(-1)},'−'),h('button',{class:'mz',style:'top:110px',title:'Tout voir',onclick:()=>{fit();draw()}},'⌖'))};
+ let raf=0;const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+ const zoom=dz=>{const z=Math.max(2,Math.min(16,st.z+dz));const d=z-st.z;if(!d)return;st.cx*=2**d;st.cy*=2**d;st.z=z;req()};
+ const ptr={};let acc=1;const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ box.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))return;box.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY]});
+ box.addEventListener('pointermove',e=>{const o=ptr[e.pointerId];if(!o)return;const ids=Object.keys(ptr);
+  if(ids.length===1){st.cx-=e.clientX-o[0];st.cy-=e.clientY-o[1];ptr[e.pointerId]=[e.clientX,e.clientY];req()}
+  else if(ids.length===2){const d0=dist(ptr[ids[0]],ptr[ids[1]]);ptr[e.pointerId]=[e.clientX,e.clientY];const d1=dist(ptr[ids[0]],ptr[ids[1]]);acc*=d1/(d0||1);if(acc>1.5){zoom(1);acc=1}else if(acc<.66){zoom(-1);acc=1}}});
+ const up=e=>{delete ptr[e.pointerId];acc=1};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+ box.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)},{passive:false});box.addEventListener('dblclick',()=>zoom(1));
+ fit();draw();return box}
 V.carte=m=>{m.append(h('h2',{},'Carte'));let st=stages().filter(s=>hasXY(s.f)).map(s=>({name:s.name,lat:+s.f.lat,lon:+s.f.lon,nights:s.nights}));
  if(st.length<2)st=S.fiches.filter(f=>inP(f,'idee')&&hasXY(f)&&!/\bJour\b/.test(f.tags||'')).sort((a,b)=>(a.order||999)-(b.order||999)).map(f=>({name:f.title.slice(0,18),lat:+f.lat,lon:+f.lon,nights:0}));
  if(!st.length)return m.append(h('div',{class:'card'},'Aucun lieu géolocalisé. Importe un itinéraire ou ajoute des coordonnées (Collecteur > Infos en ligne).'));
- const W=Math.min(innerWidth-28,700);m.append(mapView(st,W,Math.round(W*.95)));
- m.append(h('p',{class:'mut'},cfg.net?'Fond OpenStreetMap chargé (tuiles en https).':'Schéma hors ligne. Active la consultation en ligne (Plus > Réglages) pour afficher le fond de carte OpenStreetMap.'));
+ const W=Math.min(innerWidth-28,700);m.append(mapView(st,W,Math.round(Math.min(innerHeight*.62,W*1.25))));
+ m.append(h('p',{class:'mut'},'Glisse pour déplacer, pince ou boutons +/− pour zoomer, ⌖ pour tout voir. '+(cfg.net?'Fond OpenStreetMap actif.':'Fond de carte désactivé (accès internet coupé) : schéma seul.')));
  st.forEach((s,i)=>{if(i===st.length-1)return;const n=st[i+1];const km=hav(s,n)*cfg.road;m.append(h('div',{class:'card row'},h('b',{},(i+1)+'. '+s.name+' → '+n.name),h('span',{class:'mut',style:'margin-left:auto'},'~'+Math.round(km)+' km · '+(km/cfg.speed).toFixed(1)+' h')))})}
 
-V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
+V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['🏠','Mes voyages','Reprendre, créer ou supprimer un voyage','home'],['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
  R.forEach(([i,t,d,a])=>m.append(h('div',{class:'pm',onclick:()=>typeof a==='function'?a():go(a)},h('div',{class:'i'},i),h('div',{},h('b',{},t),h('div',{class:'mut'},d)))))}
 function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
  if(f.address)c.append(h('div',{class:'mut'},f.address));if(f.date)c.append(h('div',{class:'mut'},f.kind==='reservation'?new Date(f.date).toLocaleString('fr-FR'):fmtD(f.date)));
@@ -235,6 +251,7 @@ const GAZ={hiroshima:[34.3853,132.4553],matsue:[35.4681,133.0484],matsuyama:[33.
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const gaz=c=>{const k=Object.keys(GAZ).find(k=>norm(c).includes(k));return k?{lat:GAZ[k][0],lon:GAZ[k][1]}:{}};
 const clean=s=>s.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`#]/g,'').replace(/\\/g,'').trim();
+function splitItems(t){const o=[];for(const s of t.split(/(?<=[.!?])\s+/).map(x=>x.replace(/\.$/,'').trim()).filter(Boolean)){const ci=s.indexOf(' : ');if(ci>0){o.push(s.slice(0,ci));s.slice(ci+3).split(/,\s+/).forEach(x=>o.push(x))}else s.split(/,\s+/).forEach(x=>o.push(x))}return o.map(x=>x.trim()).filter(Boolean).map(x=>x.charAt(0).toUpperCase()+x.slice(1))}
 const MOIS=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
 function parseText(t,perBullet){const out=[];out.skipped=[];let city='',cur=null,base=null,maxJ=0,off=0;const stages=new Set();
  const flush=()=>{if(cur&&cur.notes.length){if(perBullet)cur.notes.forEach((n,i)=>out.push({kind:'idee',title:n.length>90?n.slice(0,87)+'…':n,notes:n.length>90?n:'',tags:'Jour '+cur.n+(cur.city?', '+cur.city:''),day:cur.n,order:i+1,address:cur.city,...gaz(cur.city),on:true}));
@@ -243,7 +260,7 @@ function parseText(t,perBullet){const out=[];out.skipped=[];let city='',cur=null
  for(const raw of t.split(/\r?\n/)){const r=raw.trim();if(!r)continue;
   if(r.startsWith('|')){const c=r.split('|').slice(1,-1).map(clean);if(c.every(x=>/^[-: ]*$/.test(x)))continue;
    const dm=c[0].match(/^(\d{1,2})(?:er)?\s+([a-zéèûô]+)/i),mi=dm?MOIS.indexOf(norm(dm[2])):-1;
-   if(dm&&mi>=0&&c[1]){if(!base){base={m:mi,d:+dm[1]};off=maxJ}const n=Math.round((Date.UTC(2027+(mi<base.m?1:0),mi,+dm[1])-Date.UTC(2027,base.m,base.d))/864e5)+1+off;const sent=c[1].split(/(?<=[.!?])\s+/).map(x=>x.replace(/\.$/,'')).filter(Boolean);const ttl=sent[0].length>60?sent[0].slice(0,57)+'…':sent[0];
+   if(dm&&mi>=0&&c[1]){if(!base){base={m:mi,d:+dm[1]};off=maxJ}const n=Math.round((Date.UTC(2027+(mi<base.m?1:0),mi,+dm[1])-Date.UTC(2027,base.m,base.d))/864e5)+1+off;const sent=splitItems(c[1]);const ttl=sent.slice(0,2).join(', ').slice(0,60);
     out.push({kind:'idee',title:'Jour '+n+' — '+ttl,notes:sent.map(x=>'• '+x).join('\n'),tags:'Jour'+(city?', '+city:''),day:n,order:1,address:city,...gaz(city),on:true});continue}
    const nm=c[1]&&c[1].match(/(\d+)\s*nuits?/i);if(c.length>=2&&nm&&!/total/i.test(c[0])){stage(c[0],nm[1],c[2]);continue}
    if(c[0]&&/→/.test(c[0])&&c.length>=2)out.push({kind:'reservation',sub:'Transport',title:c[0],notes:c.slice(1).filter(Boolean).join(' — '),paid:'Non',on:true});else if(!/^(etape|date|liaison|ville|jour|total)/.test(norm(c[0])))out.skipped.push(c.join(' | ').slice(0,70));continue}
@@ -257,20 +274,21 @@ async function aiParse(t,onP){const ch=[];let c='';for(const l of t.split('\n'))
  for(let i=0;i<ch.length;i++){onP&&onP(i+1,ch.length);const r=await AI.ask('Extrais de ce texte les lieux, étapes, activités et réservations utiles à un voyage. Réponds UNIQUEMENT par un tableau JSON, sans commentaire : [{"title":"","notes":"","tags":"","address":"","day":0}]. Texte :\n'+ch[i]);
   try{JSON.parse(r.match(/\[[\s\S]*\]/)[0]).filter(x=>x&&x.title).forEach(x=>all.push({kind:'idee',title:String(x.title).slice(0,120),notes:String(x.notes||''),tags:String(x.tags||''),address:String(x.address||''),day:+x.day||0,order:1,...gaz(x.address||x.title),on:true}))}catch(e){}}
  if(!all.length)throw new Error('réponse illisible');return all}
-function importText(initial=''){const d=h('dialog',{class:'bigdlg'});const ta=h('textarea',{class:'big',placeholder:'Colle ici ton itinéraire complet (aucune limite de taille)…'});ta.value=initial;
+function importText(initial='',asNew=false){const d=h('dialog',{class:'bigdlg'});const ta=h('textarea',{class:'big',placeholder:'Colle ici ton itinéraire complet (aucune limite de taille)…'});ta.value=initial;
  const mode=h('select',{},h('option',{value:'day'},'Une fiche par jour'),h('option',{value:'bullet'},'Une fiche par activité'));
  const pj=h('select',{},h('option',{value:'cur'},'Ajouter au projet « '+P().name+' »'),h('option',{value:'new'},'Créer un nouveau projet'));const nm=h('input',{placeholder:'Nom du nouveau projet (ex. Corée + Japon)'});
- const d1=h('input',{type:'date'});d1.value=P().start||'';const box=h('div');let props=[];
+ const d1=h('input',{type:'date'});d1.value=P().start||'';const box=h('div');let props=[];const cont=h('input',{type:'checkbox',checked:true,style:'width:22px;height:22px;flex:none'});if(asNew)pj.value='new';
  const show=()=>{box.replaceChildren();if(!props.length){box.append(h('p',{class:'warn'},'Rien de structuré détecté.'));return}
   const dy=props.filter(x=>x.day),stg=props.filter(x=>/Étape/.test(x.tags||'')),trs=props.filter(x=>x.kind==='reservation'),ds=dy.map(x=>x.day);const noDay=stg.filter(s=>!dy.some(x=>norm(x.address)===norm(s.address))).map(s=>s.address);
   box.append(h('div',{class:'card'},h('b',{},'Rapport d\'analyse'),h('div',{},'Étapes : '+stg.length+' · Jours : '+dy.length+(ds.length?' (du '+Math.min(...ds)+' au '+Math.max(...ds)+')':'')+' · Transports : '+trs.length),noDay.length?h('div',{class:'warn'},'Étapes sans jours détaillés dans le texte : '+noDay.join(', ')):h('div',{class:'ok'},'Toutes les étapes ont des jours.'),props.skipped&&props.skipped.length?h('div',{class:'warn'},props.skipped.length+' ligne(s) de tableau non reconnue(s), ex. : '+props.skipped.slice(0,2).join(' ; ')):null,h('div',{class:'mut'},'Texte reçu : '+ta.value.length+' caractères.')));
   const list=h('div',{style:'max-height:38vh;overflow:auto'});props.forEach(x=>list.append(h('label',{style:'display:flex;gap:8px;align-items:flex-start;color:var(--t)'},h('input',{type:'checkbox',checked:x.on,style:'width:auto',onchange:e=>{x.on=e.target.checked;cnt()}}),h('span',{},h('b',{},x.title),' ',h('span',{class:'tag'},x.kind==='reservation'?'Transport':(x.tags||'idée'))))));
   const ok=h('button',{class:'pri',style:'width:100%;margin-top:8px'},'');const cnt=()=>{ok.textContent='✔ Valider et créer ('+props.filter(x=>x.on).length+' fiches)'};cnt();
   ok.onclick=async()=>{let pid=S.cur;if(pj.value==='new'){const np={id:uid(),name:nm.value.trim()||'Nouveau voyage',dest:'',start:d1.value,end:'',budget:0,status:'actif'};await DB.put('projets',np);pid=np.id;S.cur=pid;localStorage.setItem('cur',pid)}else if(d1.value&&d1.value!==P().start){const pr=P();pr.start=d1.value;await DB.put('projets',pr)}
+   if(cont.checked&&pj.value==='cur'){const ex=Math.max(0,...S.fiches.filter(f=>f.project===pid&&f.day).map(f=>f.day));const dd=props.filter(x=>x.on&&x.day).map(x=>x.day);if(ex&&dd.length&&Math.min(...dd)<=ex){const sh=ex-Math.min(...dd)+1;props.forEach(x=>{if(x.day){x.day+=sh;x.title=x.title.replace(/^Jour\s+\d+/,'Jour '+x.day)}})}}
    for(const x of props.filter(x=>x.on)){const{on,kind,...rest}=x;await DB.put('fiches',newFiche(kind,{...rest,project:pid}))}d.close();d.remove();S.view='voyage';refresh()};box.append(list,ok)};
  const b1=h('button',{class:'pri',onclick:()=>{props=parseText(ta.value,mode.value==='bullet');show()}},'Analyser le texte');
  const b2=h('button',{onclick:async()=>{box.replaceChildren(h('p',{class:'mut'},'IA locale en cours…'));try{props=await aiParse(ta.value,(i,n)=>box.replaceChildren(h('p',{class:'mut'},'IA locale : partie '+i+' / '+n+'…')));show()}catch(e){box.replaceChildren(h('p',{class:'warn'},e.message),h('button',{onclick:()=>{d.close();d.remove();go('ia')}},'Configurer l\'IA locale'))}}},'🧠 Analyser avec l\'IA locale');
- d.append(h('h2',{},'Importer un texte'),ta,h('label',{},'Projet',pj),h('label',{},'Nom (si nouveau projet)',nm),h('label',{},'Date du jour 1 (facultatif, pour les dates du planning)',d1),h('div',{class:'row',style:'margin:8px 0'},mode,b1,b2),box,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();if(initial.trim()){props=parseText(initial,false);show()}}
+ d.append(h('h2',{},'Importer un texte'),ta,h('label',{},'Projet',pj),h('label',{},'Nom (si nouveau projet)',nm),h('label',{},'Date du jour 1 (facultatif, pour les dates du planning)',d1),h('label',{style:'color:var(--t);display:flex;gap:10px;align-items:center'},cont,'Continuer la numérotation après les jours déjà présents'),h('div',{class:'row',style:'margin:8px 0'},mode,b1,b2),box,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();if(initial.trim()){props=parseText(initial,false);show()}}
 V.collecteur=m=>{m.append(h('h2',{},'Collecteur d\'idées'));const inp=h('textarea',{rows:4,placeholder:'Une idée courte puis Entrée — ou colle un long texte : il sera analysé pour te proposer des fiches à valider.'});
  inp.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t.length>160||t.includes('\n')){e.preventDefault();importText(t)}});
  inp.onkeydown=async e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const v=inp.value.trim();if(!v)return;if(v.length>160||v.includes('\n'))return importText(v);await DB.put('fiches',newFiche('idee',{title:v}));refresh()}};
@@ -346,7 +364,7 @@ V.archives=m=>{m.append(h('h2',{},'Archives et mémoire'));const q=h('input',{pl
 
 
 let WL=null;const WLIB='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm';let WLM=null;
-async function loadLib(){if(!cfg.net&&!(cfg.wlInstalled&&cfg.wlInstalled.length))throw new Error('Pour le premier téléchargement, active la consultation en ligne (Plus > Réglages).');if(!navigator.gpu)throw new Error('WebGPU absent sur cet appareil/navigateur : WebLLM impossible.');if(!WLM)WLM=await import(WLIB);return WLM}
+async function loadLib(){if(!cfg.net&&!(cfg.wlInstalled&&cfg.wlInstalled.length)){if(confirm('Autoriser l\'accès internet (https) pour télécharger le moteur et le modèle ?')){cfg.net=true;saveCfg()}else throw new Error('Accès internet refusé.')}if(!navigator.gpu)throw new Error('WebGPU absent sur cet appareil/navigateur : WebLLM impossible.');if(!WLM)WLM=await import(WLIB);return WLM}
 async function ensureWL(prog){if(WL)return WL;if(!cfg.wlModel)return null;const lib=await loadLib();WL=await lib.CreateMLCEngine(cfg.wlModel,{initProgressCallback:prog||(()=>{})});return WL}
 AI.ask=async function(prompt){if(!WL&&cfg.wlModel){try{await ensureWL()}catch(e){}}
  if(WL){const r=await WL.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:.2,max_tokens:1800});return r.choices[0].message.content}
@@ -361,6 +379,7 @@ async function wikiPhoto(q){const r=await net('https://fr.wikipedia.org/w/api.ph
 async function thumbFor(f,quiet){const q=isStage(f)?(f.address||f.title):f.title;const r=await wikiPhoto(q).catch(e=>{if(!quiet)alert(e.message);throw e});if(!r){if(!quiet)alert('Aucune image trouvée pour « '+q+' ».');return}
  const id=uid();await DB.put('media',{id,blob:r.blob});f.photos=[...(f.photos||[]),id];f.credits=[...(f.credits||[]),r.credit];await DB.put('fiches',f);if(!quiet)refresh()}
 V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèle et les vignettes sont enregistrés sur ton appareil. Les téléchargements partent uniquement sur ton clic, en https.'));
+ m.append(h('div',{class:'card'},h('label',{style:'color:var(--t);display:flex;gap:12px;align-items:center'},h('input',{type:'checkbox',checked:cfg.net,style:'width:24px;height:24px;flex:none',onchange:e=>{cfg.net=e.target.checked;saveCfg()}}),'Autoriser l\'accès internet (https) pour télécharger modèles et vignettes'),h('div',{class:'mut'},'WebGPU : '+(navigator.gpu?'disponible':'ABSENT — les modèles WebLLM ne pourront pas tourner sur ce navigateur'))));
  const c1=h('div',{class:'card'},h('b',{},'1. Gemini Nano (Chrome)'));const s1=h('p',{class:'mut'},'Vérification…');const pg=h('div',{class:'prog'},h('i'));c1.append(s1,pg);
  AI.state().then(s=>s1.textContent=s==='available'?'✔ Prêt à l\'emploi.':s==='absente'?'Non proposé par ce navigateur (sur mobile, souvent indisponible). Utilise l\'option 2.':'État : '+s+' (téléchargeable).');
  c1.append(h('button',{class:'pri',onclick:async()=>{if(typeof LanguageModel==='undefined')return alert('Indisponible ici. Utilise l\'option 2.');try{await LanguageModel.create({monitor(mo){mo.addEventListener('downloadprogress',e=>pg.firstChild.style.width=Math.round(e.loaded*100)+'%')}});s1.textContent='✔ Modèle prêt.'}catch(e){s1.textContent='Échec : '+e.message}}},'Télécharger / activer'));
@@ -379,7 +398,21 @@ V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèl
  c3.append(h('button',{class:'pri',onclick:async()=>{const st=stages().filter(s=>!(s.f.photos&&s.f.photos.length));if(!st.length){s3.textContent='Toutes les étapes ont déjà une vignette.';return}for(let i=0;i<st.length;i++){s3.textContent='('+(i+1)+'/'+st.length+') '+st[i].name+'…';try{await thumbFor(st[i].f,true)}catch(e){s3.textContent=e.message;return}await new Promise(r=>setTimeout(r,700))}s3.textContent='Terminé.';await load()}},'Récupérer les vignettes des étapes'),s3);
  const c4=h('div',{class:'card'},h('b',{},'Stockage'));const s4=h('p',{class:'mut'},'…');c4.append(s4);if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>s4.textContent='Utilisé : '+Math.round(e.usage/1048576)+' Mo sur '+Math.round(e.quota/1048576)+' Mo disponibles.');
  m.append(c1,c2,c3,c4)}
-const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.3'))};
+const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.4'))};
+
+function projStats(p){const fs=S.fiches.filter(f=>f.project===p.id&&f.kind==='idee');const st=fs.filter(isStage);return{days:Math.max(0,...fs.map(f=>f.day||0)),stages:st.length,nights:st.reduce((a,f)=>a+(+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0)),0)}}
+function dayGroups(pid){const ds=S.fiches.filter(f=>f.project===pid&&f.kind==='idee'&&f.day&&hasXY(f)&&!isStage(f));return[ds.filter(f=>+f.lon<129.8),ds.filter(f=>+f.lon>=129.8)]}
+function needsFix(pid){const[k,j]=dayGroups(pid);return k.length&&j.length&&Math.min(...j.map(f=>f.day))<=Math.max(...k.map(f=>f.day))}
+async function fixDays(pid){const[k,j]=dayGroups(pid);const sh=Math.max(...k.map(f=>f.day))-Math.min(...j.map(f=>f.day))+1;if(!confirm('Décaler les jours du Japon de '+sh+' jours (ils suivront la Corée) ?'))return;for(const f of j){f.day+=sh;f.title=f.title.replace(/^Jour\s+\d+/,'Jour '+f.day);await DB.put('fiches',f)}await refresh()}
+async function delProject(p){if(!confirm('Supprimer « '+p.name+' » et toutes ses fiches et photos ? Action définitive.'))return;for(const f of S.fiches.filter(f=>f.project===p.id)){for(const x of f.photos||[])await DB.del('media',x);await DB.del('fiches',f.id)}await DB.del('projets',p.id);await refresh()}
+function newTrip(){form('Nouveau voyage',PF,{status:'actif'},async o=>{const pr={id:uid(),name:o.name||'Nouveau voyage',dest:o.dest,start:o.start,end:o.end,budget:o.budget||0,status:'actif'};await DB.put('projets',pr);S.cur=pr.id;localStorage.setItem('cur',pr.id);S.view='voyage';await refresh()})}
+V.home=m=>{m.append(h('h2',{},'Mes voyages'));const cur=P();
+ if(cur&&S.fiches.some(f=>f.project===cur.id)){const s=projStats(cur);m.append(h('div',{class:'hero',style:'cursor:pointer',onclick:()=>go('voyage')},h('small',{},'Reprendre'),h('h1',{},cur.name),h('p',{},s.days+' jours · '+s.stages+' étapes · '+s.nights+' nuits')))}
+ m.append(h('div',{class:'row',style:'margin:12px 0'},h('button',{class:'pri',onclick:newTrip},'+ Nouveau voyage'),h('button',{onclick:()=>importText('',true)},'📥 Nouveau depuis un texte'),h('button',{onclick:importAll},'Importer une sauvegarde')));
+ const card=p=>{const s=projStats(p);const fix=needsFix(p.id);return h('div',{class:'card'},h('div',{class:'row'},h('b',{style:'font-size:19px'},p.name),p.id===S.cur&&h('span',{class:'tag'},'ouvert')),h('div',{class:'mut'},[p.dest,p.start&&fmtD(p.start),s.days+' jours',s.stages+' étapes',s.nights+' nuits'].filter(Boolean).join(' · ')),
+  fix&&h('div',{class:'warn'},'⚠ Les jours de la Corée et du Japon se chevauchent (tous deux numérotés depuis 1).'),
+  h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>{S.cur=p.id;localStorage.setItem('cur',p.id);S.day=0;go('voyage')}},'Ouvrir'),fix&&h('button',{onclick:()=>fixDays(p.id)},'🛠 Réparer'),h('button',{onclick:()=>form('Modifier le voyage',PF,p,async o=>{Object.assign(p,o);await DB.put('projets',p);refresh()})},'Modifier'),h('button',{onclick:async()=>{p.status=p.status==='archivé'?'actif':'archivé';await DB.put('projets',p);refresh()}},p.status==='archivé'?'Réactiver':'Archiver'),h('button',{class:'dg',onclick:()=>delProject(p)},'Supprimer')))};
+ S.projets.filter(p=>p.status!=='archivé').forEach(p=>m.append(card(p)));const arc=S.projets.filter(p=>p.status==='archivé');if(arc.length){m.append(h('h3',{},'Archivés'));arc.forEach(p=>m.append(card(p)))}}
 
 (async()=>{await DB.open();await load();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})().catch(e=>{$('#main').textContent='Erreur : '+e.message});
 </script></body></html>
