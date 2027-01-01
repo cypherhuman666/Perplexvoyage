@@ -8,7 +8,7 @@
 body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
 header{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 8px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px)}
 .brand{font:600 15px Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--a)}
-#projSel{margin-left:auto;width:auto;max-width:55%;border:0;background:var(--p2);border-radius:20px;padding:6px 12px;font-size:14px}
+#projSel{margin-left:auto;width:auto;max-width:42%;border:0;background:var(--p2);border-radius:20px;padding:6px 12px;font-size:14px}
 main{max-width:720px;margin:0 auto;padding:6px 14px 110px}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-around;background:var(--p);border-top:1px solid var(--ln);padding:6px 4px max(8px,env(safe-area-inset-bottom))}
 nav button{flex:1;background:none;border:0;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;padding:4px 0;border-radius:12px}
@@ -59,8 +59,13 @@ details.st summary:after{content:"›";margin-left:auto;font-size:26px;color:var
 .it{display:flex;gap:8px;align-items:flex-start}.it>div{flex:1}.it.off>div{text-decoration:line-through;opacity:.5}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.tabs button{flex:none}.tabs button.on{background:var(--a);color:#fff}
 .num{text-align:right;white-space:nowrap}.call{display:inline-block;background:var(--a);color:#fff;border-radius:12px;padding:8px 14px;text-decoration:none;font-weight:600}
+.aichip{background:var(--p2);border-radius:20px;padding:5px 10px;font-size:13px;margin-left:auto}.aichip+#projSel{margin-left:6px}
+#toast{display:none;position:fixed;left:12px;right:12px;bottom:92px;z-index:20;background:#27221ce6;color:#fff;border-radius:14px;padding:12px 16px;text-align:center}
+.slot{background:var(--p);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 3px #0002}.slot .it{box-shadow:none;background:var(--p2);margin:8px 0}.slot .it:before{display:none}
+.prow{display:flex;gap:6px;align-items:center;margin:6px 0}.prow span{flex:1;font-size:13px;color:var(--m)}.prow input{width:76px;flex:none;padding:8px}
+.chips2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.pill.sel{background:var(--a);color:#fff}
 </style></head><body>
-<header><div class="brand">Compagnon</div><select id="projSel"></select></header><main id="main"></main><nav id="nav"></nav>
+<header><div class="brand">Compagnon</div><button id="aiDot" class="aichip"></button><select id="projSel"></select></header><div id="toast"></div><main id="main"></main><nav id="nav"></nav>
 <script>
 
 'use strict';
@@ -74,7 +79,7 @@ const S={fiches:[],projets:[],cur:localStorage.getItem('cur'),view:'home',day:0}
 const DB={d:null,open(){return new Promise((res,rej)=>{const r=indexedDB.open('compagnon-v8',1);r.onupgradeneeded=()=>{const d=r.result;['fiches','projets','media'].forEach(n=>d.createObjectStore(n,{keyPath:'id'}))};r.onsuccess=()=>{this.d=r.result;res()};r.onerror=()=>rej(r.error)})},
 tx(s,m,f){return new Promise((res,rej)=>{const t=this.d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
 all(s){return this.tx(s,'readonly',o=>o.getAll())},put(s,v){return this.tx(s,'readwrite',o=>o.put(v))},del(s,id){return this.tx(s,'readwrite',o=>o.delete(id))},get(s,id){return this.tx(s,'readonly',o=>o.get(id))},clear(s){return this.tx(s,'readwrite',o=>o.clear())}};
-async function load(){S.fiches=await DB.all('fiches');S.projets=await DB.all('projets');
+async function load(){S.fiches=await DB.all('fiches');S.projets=await DB.all('projets');await fillCoords();
  if(!S.projets.length){const p={id:uid(),name:'Mon premier voyage',dest:'',start:'',end:'',budget:0,status:'actif'};await DB.put('projets',p);S.projets=[p]}
  if(!S.projets.find(p=>p.id===S.cur))S.cur=(S.projets.find(p=>p.status!=='archivé')||S.projets[0]).id;localStorage.setItem('cur',S.cur)}
 const P=()=>S.projets.find(p=>p.id===S.cur);
@@ -154,9 +159,9 @@ async function draft(entries,style){const base=entries.map(e=>`- ${e.title}${e.a
 /* ---------- vues ---------- */
 const V={};
 const TABS=[['voyage','Voyage','🧭'],['jour','Jour','📅'],['carte','Carte','🗺️'],['carnet','Carnet','📖'],['plus','Plus','☰']];
-const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos',pays:'Urgences & formalités',budget:'Budget',decisions:'Décisions & cohérence'};
+const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos',adresses:'Mes adresses',pays:'Urgences & formalités',budget:'Budget',decisions:'Décisions & cohérence'};
 function go(v){S.view=v;render();scrollTo(0,0)}
-function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');
+function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:(S.view==='home'?'':'plus');$('.brand').onclick=()=>go('home');const ac=$('#aiDot');ac.textContent=WL?'🧠 IA prête':cfg.wlModel?'🧠 IA installée':'🧠 IA off';ac.onclick=()=>go('ia');
  $('#nav').replaceChildren(...TABS.map(([k,l,i])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{class:'ic'},i),l)));
  const s=$('#projSel');s.replaceChildren(...S.projets.map(p=>h('option',{value:p.id,selected:p.id===S.cur},p.name)));s.onchange=()=>{S.cur=s.value;localStorage.setItem('cur',S.cur);S.day=0;render()};
  const m=$('#main');m.replaceChildren();if(SUB[S.view]){const bk=BACK[S.view]||'plus';m.append(h('button',{class:'back',onclick:()=>go(bk)},bk==='plus'?'‹ Plus':'‹ Voyage'))}V[S.view](m)}
@@ -189,17 +194,58 @@ V.voyage=m=>{const p=P();const st=stages();const md=maxDay();const nights=st.red
  const todo=[];const nc=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&!f.day).length;if(nc)todo.push(nc+' idée(s) non planifiée(s)');const hb=st.filter(s=>!fi.some(f=>f.kind==='reservation'&&f.sub==='Hébergement'&&norm(f.title+f.address).includes(norm(s.name))));if(st.length&&hb.length)todo.push('Hébergements à réserver : '+hb.length+' étapes');if(fi.some(f=>f.kind==='reservation'&&f.sub==='Transport'&&!f.date))todo.push('Transports sans date/heure');if(!p.start)todo.push('Dates du voyage à renseigner');
  if(todo.length)m.append(h('h3',{},'À faire'),h('div',{class:'card'},todo.map(x=>h('div',{style:'padding:3px 0'},'• '+x))))}
 
-V.jour=m=>{const md=maxDay();if(!md)return empty(m);let n=Math.max(1,Math.min(md,S.day||todayDay()));S.day=n;const L=dayFiches(n);const dd=dayDate(n);const st=stages();const city=(L.find(f=>f.address)||{}).address||'';
+const SL=[['bfast','Petit-déjeuner','☕'],['am','Matin','🌅'],['lunch','Déjeuner sur le pouce','🥢'],['pm','Après-midi','🏯'],['dinner','Dîner','🍜'],['night','Soirée & nuit','🌙']];
+const SLN=Object.fromEntries(SL.map(s=>[s[0],s[1]]));const LSLOT=['am','lunch','pm','dinner','night'];
+const WHERE={bfast:['Hôtel / ryokan','Bar / café','Autre'],lunch:['Sur le pouce','Restaurant','Marché / street food'],dinner:['Restaurant','Izakaya / bar à manger','Hôtel / ryokan'],night:['Retour à l\'hôtel','Ryokan','Capsule','Bar','Autre']};
+function guessSlot(t,i,n){const x=norm(t);if(/matin/.test(x))return'am';if(/soiree|le soir|diner|souper/.test(x))return/nuit|ryokan/.test(x)&&!/diner/.test(x)?'night':'dinner';if(/nuit|ryokan|capsule/.test(x))return'night';if(/marche|restaurant|repas|cuisine|gastronom|tavern|makgeolli|ramen|street/.test(x))return'lunch';return i<Math.ceil(n/2)?'am':'pm'}
+const slotOf=(f,i,n,t)=>(f.sl&&f.sl[i])||guessSlot(t,i,n);
+function altsOf(t){const p=t.split(/\s+ou\s+/i);return p.length>1&&p.length<=3&&p.every(x=>x.length>3&&x.length<90)?p.map(x=>x.replace(/^(de |du |d')/i,'').trim()):[]}
+const rr=()=>{const y=scrollY;render();scrollTo(0,y)};
+const svP=()=>DB.put('projets',P());
+const dmOf=n=>{const p=P();p.dm=p.dm||{};return p.dm[n]=p.dm[n]||{}};
+const slotObj=(n,k)=>{const d=dmOf(n);d.s=d.s||{};return d.s[k]=d.s[k]||{}};
+function dayTotals(n){const d=((P().dm||{})[n])||{};let lo=0,hi=0,re=0;Object.values(d.s||{}).forEach(o=>Object.keys(o).forEach(k=>{const v=+o[k]||0;if(/Lo$/.test(k))lo+=v;else if(/Hi$/.test(k))hi+=v;else if(/Re$/.test(k))re+=v}));
+ dayFiches(n).forEach(f=>{const l=+(f.costLow??f.cost??0)||0,g=+(f.costHigh??f.cost??l)||0;lo+=l;hi+=g});
+ S.fiches.filter(f=>inP(f,'reservation')&&dayOfDate(f.date)===n).forEach(f=>{lo+=+f.cost||0;hi+=+f.cost||0});
+ S.fiches.filter(f=>inP(f,'depense')&&(f.day===n||(!f.day&&dayOfDate(f.date)===n))).forEach(f=>{re+=+f.cost||0});
+ return{lo,hi:Math.max(hi,lo),re,det:lo>0||hi>0}}
+function prow(o,p,label){return h('div',{class:'prow'},h('span',{},label),['Lo','Hi','Re'].map((s,j)=>h('input',{type:'number',step:'any',placeholder:['bas','haut','réel'][j],value:o[p+s]??'',onchange:async e=>{o[p+s]=e.target.value===''?null:+e.target.value;await svP();rr()}})))}
+function slotSum(o){let lo=0,hi=0,re=0;Object.keys(o).forEach(k=>{const v=+o[k]||0;if(/Lo$/.test(k))lo+=v;else if(/Hi$/.test(k))hi+=v;else if(/Re$/.test(k))re+=v});return(lo||hi?eur(lo)+(hi>lo?' – '+eur(hi):''):'—')+(re?' · réel '+eur(re):'')}
+function lineRow(f,i,t,n){const s=lstat(f,i),pk=f.pick&&f.pick[i],alts=pk?[]:altsOf(t);const sl=slotOf(f,i,fLines(f).length,t);
+ const upd=async fn=>{fn();await DB.put('fiches',f);rr()};
+ return h('div',{class:'it'+((f.done||[]).includes(i)?' done':'')+(s==='ecarte'?' off':''),onclick:()=>upd(()=>{f.done=(f.done||[]).includes(i)?f.done.filter(x=>x!==i):[...(f.done||[]),i]})},
+  h('div',{},pk||t,pk?h('button',{class:'pill',style:'margin-left:6px',onclick:e=>{e.stopPropagation();upd(()=>{f.pick=Object.assign({},f.pick);delete f.pick[i]})}},'↺ changer'):null,
+   alts.length?h('div',{},h('div',{class:'mut'},'Choisis pour ce jour :'),h('div',{class:'chips2'},alts.map(a=>h('button',{class:'pill adefinir',onclick:e=>{e.stopPropagation();upd(()=>{f.pick=Object.assign({},f.pick,{[i]:a});f.ls=Object.assign({},f.ls,{[i]:'valide'})})}},a)),h('button',{class:'pill',onclick:e=>{e.stopPropagation();upd(()=>{f.pick=Object.assign({},f.pick,{[i]:alts.join(' + ')});f.ls=Object.assign({},f.ls,{[i]:'valide'})})}},'Les deux'))):null),
+  h('div',{style:'display:flex;flex-direction:column;gap:4px'},h('button',{class:'pill '+s,onclick:e=>{e.stopPropagation();upd(()=>{f.ls=Object.assign({},f.ls,{[i]:NEXT[s]})})}},LBL[s]),h('button',{class:'pill',title:'Changer de créneau',onclick:e=>{e.stopPropagation();const nx=LSLOT[(LSLOT.indexOf(sl)+1)%LSLOT.length];upd(()=>{f.sl=Object.assign({},f.sl,{[i]:nx})})}},'⇄ '+SLN[sl].split(' ')[0])))}
+function cands(k,city,n){const re=(k==='lunch'||k==='dinner')?/restaurant|resto|izakaya|cuisine|street/i:/bar|caf[eé]/i;return S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&!/^Jour/.test(f.title)&&re.test(f.tags||'')&&(!city||!f.address||norm(f.address)===norm(city))&&(!f.cday||f.cday===n)&&f.verdict!=='eviter').sort((a,b)=>((b.cday===n)-(a.cday===n))||((b.rate||0)-(a.rate||0)))}
+async function aiDayPlan(n){const items=[];dayFiches(n).forEach(f=>fLines(f).forEach((t,i)=>items.push({f,i,t})));if(!items.length)return;
+ const r=await AI.ask('Répartis ces activités dans la journée. Créneaux : am (matin), lunch (déjeuner), pm (après-midi), dinner (dîner), night (soirée ou nuit). Réponds UNIQUEMENT par un tableau JSON [{"n":1,"slot":"am"}].\n'+items.map((x,k)=>(k+1)+'. '+x.t).join('\n'));
+ const a=JSON.parse(r.match(/\[[\s\S]*\]/)[0]);let c=0;for(const x of a){const it=items[(+x.n)-1];if(it&&LSLOT.includes(x.slot)){it.f.sl=Object.assign({},it.f.sl,{[it.i]:x.slot});c++}}
+ for(const f of new Set(items.map(x=>x.f)))await DB.put('fiches',f);toast('🧠 '+c+' activité(s) réparties par l\'IA.');setTimeout(untoast,2500);rr()}
+V.jour=m=>{const md=maxDay();if(!md)return empty(m);const n=Math.max(1,Math.min(md,S.day||todayDay()));S.day=n;const L=dayFiches(n);const dd=dayDate(n);const st=stages();const city=(L.find(f=>f.address)||{}).address||'';const d=dmOf(n);
  m.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('button',{onclick:()=>{S.day=n-1;render()},disabled:n<=1},'‹'),h('div',{style:'text-align:center'},h('div',{class:'mut'},'Jour '+n+' / '+md),h('div',{class:'mut'},dd?fmtD(dd):'')),h('button',{onclick:()=>{S.day=n+1;render()},disabled:n>=md},'›')));
  m.append(h('h2',{style:'color:'+colorOf(city,st)},city||'Jour '+n));
- const prev=dayFiches(n-1).find(f=>hasXY(f)),cur=L.find(f=>hasXY(f));if(prev&&cur&&hav({lat:+prev.lat,lon:+prev.lon},{lat:+cur.lat,lon:+cur.lon})>15){const km=hav({lat:+prev.lat,lon:+prev.lon},{lat:+cur.lat,lon:+cur.lon})*cfg.road;m.append(h('div',{class:'card'},'🚆 Jour de déplacement : ~'+Math.round(km)+' km depuis '+(prev.address||'l\'étape précédente')+', environ '+(km/cfg.speed).toFixed(1)+' h de route.'))}
- const WD=['dim','lun','mar','mer','jeu','ven','sam'];const tl=h('div',{class:'tl'});
- L.forEach(f=>{const lines=/^Jour\s+\d+/.test(f.title)&&f.notes?f.notes.split('\n').map(x=>x.replace(/^•\s*/,'')).filter(Boolean):[f.title+(f.notes?' — '+f.notes:'')];f.done=f.done||[];
-  if(dd&&f.closed&&f.closed.toLowerCase().includes(WD[dd.getDay()]))tl.append(h('div',{class:'warn'},'⚠ '+f.title+' : fermé ce jour-là'));
-  lines.forEach((t,i)=>{const s=lstat(f,i);tl.append(h('div',{class:'it'+(f.done.includes(i)?' done':'')+(s==='ecarte'?' off':''),onclick:async()=>{f.done=f.done.includes(i)?f.done.filter(x=>x!==i):[...f.done,i];await DB.put('fiches',f);render()}},h('div',{},t),h('button',{class:'pill '+s,onclick:async e=>{e.stopPropagation();await setL(f,i,NEXT[s]);render()}},LBL[s])))})});
- if(!L.length)tl.append(h('p',{class:'mut'},'Rien de prévu ce jour-là.'));m.append(tl);
- if(dd){const iso=localISO(dd);const R=S.fiches.filter(f=>inP(f,'reservation')&&(f.date||'').slice(0,10)===iso);if(R.length)m.append(h('h3',{},'Réservations'),R.map(f=>ficheCard(f)))}
- m.append(h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',day:n,date:dd?localISO(dd):localISO(new Date())}),true)},'+ Dépense'),h('button',{onclick:()=>editFiche(newFiche('carnet',{date:dd?localISO(dd):localISO(new Date()),address:city}),true)},'+ Souvenir'),L[0]&&h('button',{onclick:()=>editFiche(L[0])},'Modifier')))}
+ const prev=dayFiches(n-1).find(hasXY),cur=L.find(hasXY);if(prev&&cur&&hav({lat:+prev.lat,lon:+prev.lon},{lat:+cur.lat,lon:+cur.lon})>15){const km=hav({lat:+prev.lat,lon:+prev.lon},{lat:+cur.lat,lon:+cur.lon})*cfg.road;m.append(h('div',{class:'card'},'🚆 Jour de déplacement : ~'+Math.round(km)+' km depuis '+(prev.address||'l\'étape précédente')+', environ '+(km/cfg.speed).toFixed(1)+' h de route.'))}
+ const WD=['dim','lun','mar','mer','jeu','ven','sam'];L.forEach(f=>{if(dd&&f.closed&&f.closed.toLowerCase().includes(WD[dd.getDay()]))m.append(h('div',{class:'warn'},'⚠ '+f.title+' : fermé ce jour-là'))});
+ m.append(h('div',{class:'row',style:'margin:8px 0'},h('button',{onclick:()=>aiDayPlan(n).catch(e=>{untoast();alert(e.message)})},'🧠 Répartir la journée (IA)'),h('button',{onclick:()=>{S.mapMode='jour';go('carte')}},'🗺 Lieux sur la carte')));
+ m.append(h('div',{class:'slot'},h('b',{},'⏰ Réveil'),h('div',{class:'row',style:'margin-top:6px'},h('input',{type:'time',value:d.wake||'07:30',style:'width:130px;flex:none',onchange:async e=>{d.wake=e.target.value;await svP()}}),h('span',{class:'mut'},'Heure prévue'))));
+ const all=[];L.forEach(f=>{const ls=fLines(f);ls.forEach((t,i)=>all.push({f,i,t,n:ls.length}))});
+ SL.forEach(([k,label,ico])=>{const o=slotObj(n,k);const card=h('div',{class:'slot'},h('div',{class:'row'},h('b',{},ico+' '+label),h('span',{class:'mut',style:'margin-left:auto'},slotSum(o))));
+  all.filter(x=>slotOf(x.f,x.i,x.n,x.t)===k).forEach(x=>card.append(lineRow(x.f,x.i,x.t,n)));
+  if(WHERE[k]){card.append(h('div',{class:'chips2'},WHERE[k].map(w=>h('button',{class:'pill'+(o.where===w?' sel':''),onclick:async()=>{o.where=w;await svP();rr()}},w))));
+   const cs=(/Bar|Hôtel|Ryokan|Capsule|Retour/.test(o.where||'')&&k!=='night'&&k!=='bfast')?[]:cands(k,city,n);
+   if(cs.length||/Bar/.test(o.where||'')||k==='lunch'||k==='dinner'){const cc=(k==='bfast'||/Bar/.test(o.where||''))?cands('bfast',city,n):cs;if(cc.length)card.append(h('div',{class:'mut'},'Lieux retenus :'),h('div',{class:'chips2'},cc.map(c=>h('button',{class:'pill adefinir',onclick:async()=>{o.place=c.title;if(o.mLo==null&&(c.costLow!=null||c.cost!=null))o.mLo=c.costLow??c.cost;if(o.mHi==null&&(c.costHigh!=null||c.cost!=null))o.mHi=c.costHigh??c.cost;await svP();rr()}},c.title+(c.rate!=null?' · ⭐'+c.rate:'')+(c.costLow!=null?' · '+eur(c.costLow):'')))))}
+   card.append(h('input',{placeholder:'Lieu retenu (nom, quartier)…',value:o.place||'',onchange:async e=>{o.place=e.target.value;await svP()}}));
+   card.append(h('button',{style:'margin:6px 0',onclick:()=>editFiche(newFiche('idee',{address:city,tags:(k==='bfast'||k==='night')?'Bar':'Restaurant'}),true)},'+ Ajouter un lieu à choisir'));
+   card.append(prow(o,'m',k==='night'?'Boissons / sortie':'Repas'));if(o.place)card.append(h('button',{style:'margin-top:4px',onclick:()=>rateByName(o.place,city,k)},'⭐ Noter « '+o.place.slice(0,28)+' »')))}
+  if(k==='am'||k==='pm'){card.append(h('div',{class:'row',style:'margin-top:8px'},h('select',{style:'flex:1',onchange:async e=>{o.mode=e.target.value;await svP()}},['À pied','Métro','Bus','Train','Taxi','Autre'].map(x=>h('option',{value:x,selected:(o.mode||'Métro')===x},'Déplacement : '+x)))));card.append(prow(o,'tr','Transport'),prow(o,'ent','Entrées / activités'))}
+  if(k==='night'){const rs=S.fiches.filter(f=>inP(f,'reservation')&&f.sub==='Hébergement'&&dayOfDate(f.date)===n);if(rs.length)rs.forEach(f=>card.append(h('div',{class:'card',style:'background:var(--p2);box-shadow:none'},'🛏 '+f.title+(f.cost?' · '+eur(f.cost):''))));else card.append(h('div',{class:'row'},h('span',{class:'mut'},'🛏 Hébergement non enregistré'),h('button',{onclick:()=>editFiche(newFiche('reservation',{sub:'Hébergement',paid:'Non',address:city,date:dd?localISO(dd)+'T18:00':''}),true)},'+ Réservation')))}
+  m.append(card)});
+ const t=dayTotals(n);const ok=t.hi>0&&t.re<=t.hi;
+ m.append(h('div',{class:'slot',style:'border:2px solid '+(t.re>t.hi&&t.hi>0?'var(--ko)':'var(--ok)')},h('b',{},'📒 Bilan de la journée'),h('div',{class:'row',style:'margin-top:6px;justify-content:space-between'},h('div',{},h('div',{class:'mut'},'Prévu'),h('div',{class:'big'},t.hi>t.lo?eur(t.lo)+' – '+eur(t.hi):eur(t.lo))),h('div',{},h('div',{class:'mut'},'Réel'),h('div',{class:'big'},eur(t.re)))),
+  t.hi>0?h('div',{class:t.re>t.hi?'warn':'ok'},t.re===0?'Aucune dépense saisie.':(ok?'✔ Budget tenu (reste '+eur(t.hi-t.re)+').':'⚠ Dépassement de '+eur(t.re-t.hi)+'.')):h('div',{class:'mut'},'Renseigne des prix bas/haut pour suivre le budget.'),
+  h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'pri',onclick:()=>editFiche(newFiche('depense',{cat:'Repas',day:n,date:dd?localISO(dd):localISO(new Date())}),true)},'+ Dépense réelle'),h('button',{onclick:()=>editFiche(newFiche('carnet',{date:dd?localISO(dd):localISO(new Date()),address:city}),true)},'+ Souvenir'),L[0]&&h('button',{onclick:()=>editFiche(L[0])},'Modifier'))));
+ if(dd){const iso=localISO(dd);const R=S.fiches.filter(f=>inP(f,'reservation')&&(f.date||'').slice(0,10)===iso&&f.sub!=='Hébergement');if(R.length)m.append(h('h3',{},'Réservations du jour'),R.map(f=>ficheCard(f)))}}
 
 function mapView(pts,W,H){const box=h('div',{class:'map',style:`width:${W}px;height:${H}px;touch-action:none`});
  const mer=(lat,lon,z)=>{const s=256*2**z,r=rad(lat);return[(lon+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]};
@@ -226,20 +272,33 @@ function mapView(pts,W,H){const box=h('div',{class:'map',style:`width:${W}px;hei
  const up=e=>{delete ptr[e.pointerId];acc=1};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
  box.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)},{passive:false});box.addEventListener('dblclick',()=>zoom(1));
  fit();draw();return box}
-V.carte=m=>{m.append(h('h2',{},'Carte'));let st=stages().filter(s=>hasXY(s.f)).map(s=>({name:s.name,lat:+s.f.lat,lon:+s.f.lon,nights:s.nights}));
- if(st.length<2)st=S.fiches.filter(f=>inP(f,'idee')&&hasXY(f)&&!/\bJour\b/.test(f.tags||'')).sort((a,b)=>(a.order||999)-(b.order||999)).map(f=>({name:f.title.slice(0,18),lat:+f.lat,lon:+f.lon,nights:0}));
- if(!st.length)return m.append(h('div',{class:'card'},'Aucun lieu géolocalisé. Importe un itinéraire ou ajoute des coordonnées (Collecteur > Infos en ligne).'));
- const W=Math.min(innerWidth-28,700);m.append(mapView(st,W,Math.round(Math.min(innerHeight*.62,W*1.25))));
- m.append(h('p',{class:'mut'},'Glisse pour déplacer, pince ou boutons +/− pour zoomer, ⌖ pour tout voir. '+(cfg.net?'Fond OpenStreetMap actif.':'Fond de carte désactivé (accès internet coupé) : schéma seul.')));
- st.forEach((s,i)=>{if(i===st.length-1)return;const n=st[i+1];const km=hav(s,n)*cfg.road;m.append(h('div',{class:'card row'},h('b',{},(i+1)+'. '+s.name+' → '+n.name),h('span',{class:'mut',style:'margin-left:auto'},'~'+Math.round(km)+' km · '+(km/cfg.speed).toFixed(1)+' h')))})}
-
-V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['🛂','Urgences & formalités','Numéros et démarches du voyage en cours','pays'],['💶','Budget','Bas, haut, réel : jour, semaine, mois, pays','budget'],['✅','Décisions & cohérence','Validé, à définir, écarté, doublons','decisions'],['🏠','Mes voyages','Reprendre, créer ou supprimer un voyage','home'],['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
+V.carte=m=>{m.append(h('h2',{},'Carte'));const mode=S.mapMode||'etapes';
+ m.append(h('div',{class:'tabs'},[['etapes','Étapes'],['jour','Lieux du jour']].map(([k,l])=>h('button',{class:mode===k?'on':'',onclick:()=>{S.mapMode=k;render()}},l))));
+ const W=Math.min(innerWidth-28,700),Hh=Math.round(Math.min(innerHeight*.6,W*1.2));
+ if(mode==='etapes'){const all=stages();const ok=all.filter(s=>hasXY(s.f)),miss=all.filter(s=>!hasXY(s.f));
+  if(miss.length)m.append(h('div',{class:'card'},h('div',{class:'warn'},'📍 '+miss.length+' étape(s) sans position : '+miss.map(s=>s.name).join(', ')),h('button',{style:'margin-top:6px',onclick:async()=>{try{for(let i=0;i<miss.length;i++){toast('📍 Recherche '+(i+1)+'/'+miss.length+' : '+miss[i].name);const g=await geocode(miss[i].name);if(g){miss[i].f.lat=g.lat;miss[i].f.lon=g.lon;await DB.put('fiches',miss[i].f)}await new Promise(r=>setTimeout(r,1100))}}catch(e){alert(e.message)}untoast();refresh()}},'Chercher en ligne')));
+  if(!ok.length)return m.append(h('div',{class:'card'},'Aucun lieu géolocalisé.'));
+  const pts=ok.map(s=>({name:s.name,lat:+s.f.lat,lon:+s.f.lon,nights:s.nights}));m.append(mapView(pts,W,Hh));
+  m.append(h('p',{class:'mut'},'Glisse pour déplacer, pince ou +/− pour zoomer, ⌖ pour tout voir. '+(cfg.net?'Fond OpenStreetMap actif.':'Fond de carte désactivé : schéma seul.')));
+  pts.forEach((s,i)=>{if(i===pts.length-1)return;const n=pts[i+1];const km=hav(s,n)*cfg.road;m.append(h('div',{class:'card row'},h('b',{},(i+1)+'. '+s.name+' → '+n.name),h('span',{class:'mut',style:'margin-left:auto'},'~'+Math.round(km)+' km · '+(km/cfg.speed).toFixed(1)+' h')))});return}
+ const md=maxDay();if(!md)return m.append(h('p',{},'Aucun jour.'));const n=Math.max(1,Math.min(md,S.day||todayDay()));S.day=n;const L=dayFiches(n);const city=(L.find(f=>f.address)||{}).address||'';
+ m.append(h('div',{class:'row',style:'justify-content:space-between'},h('button',{onclick:()=>{S.day=n-1;render()},disabled:n<=1},'‹'),h('b',{},'Jour '+n+(city?' · '+city:'')),h('button',{onclick:()=>{S.day=n+1;render()},disabled:n>=md},'›')));
+ const pts=[],rows=[];L.forEach(f=>fLines(f).forEach((t,i)=>{const g=(f.lg&&f.lg[i])||((!/^Jour/.test(f.title)&&hasXY(f))?{lat:+f.lat,lon:+f.lon}:null);const tx=(f.pick&&f.pick[i])||t;if(g)pts.push({name:tx.slice(0,22),lat:g.lat,lon:g.lon});rows.push({t:tx,ok:!!g})}));
+ const c0=L.find(hasXY);if(pts.length)m.append(mapView(pts,W,Hh));else if(c0)m.append(mapView([{name:city,lat:+c0.lat,lon:+c0.lon}],W,Hh));
+ m.append(h('button',{class:'pri',style:'margin:8px 0',onclick:()=>locateDay(n).catch(e=>{untoast();alert(e.message)})},'📍 Localiser les lieux de ce jour (en ligne)'),h('p',{class:'mut'},'Recherche les lieux nommés (noms propres) sur OpenStreetMap, un par seconde. Résultat enregistré sur l\'appareil.'));
+ rows.forEach(r=>m.append(h('div',{class:'card',style:'margin:4px 0'},(r.ok?'📍 ':'▫ ')+r.t)))}
+async function locateDay(n){const L=dayFiches(n);const city=(L.find(f=>f.address)||{}).address||'';const co=dayCountry(n);const sfx=co==='Japon'?'Japan':co==='Corée du Sud'?'South Korea':'';let todo=[];
+ L.forEach(f=>fLines(f).forEach((t,i)=>{if(f.lg&&f.lg[i]!==undefined)return;const tx=(f.pick&&f.pick[i])||t;if((tx.match(/(?<!^)\b[A-ZÉ][\p{L}-]{2,}/gu)||[]).length)todo.push({f,i,q:tx.split(/[:,]| ou /)[0].trim()})}));
+ if(!todo.length){alert('Rien de plus à localiser.');return}
+ for(let k=0;k<todo.length;k++){const x=todo[k];toast('📍 '+(k+1)+'/'+todo.length+' : '+x.q);const g=await geocode([x.q,city,sfx].filter(Boolean).join(', ')).catch(e=>{throw e});x.f.lg=Object.assign({},x.f.lg);x.f.lg[x.i]=g?{lat:g.lat,lon:g.lon}:null;await DB.put('fiches',x.f);await new Promise(r=>setTimeout(r,1100))}
+ untoast();render()}
+V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['⭐','Mes adresses','Notes sur 10, à refaire, à éviter','adresses'],['🛂','Urgences & formalités','Numéros et démarches du voyage en cours','pays'],['💶','Budget','Bas, haut, réel : jour, semaine, mois, pays','budget'],['✅','Décisions & cohérence','Validé, à définir, écarté, doublons','decisions'],['🏠','Mes voyages','Reprendre, créer ou supprimer un voyage','home'],['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
  R.forEach(([i,t,d,a])=>m.append(h('div',{class:'pm',onclick:()=>typeof a==='function'?a():go(a)},h('div',{class:'i'},i),h('div',{},h('b',{},t),h('div',{class:'mut'},d)))))}
-function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.costLow!=null||f.costHigh!=null)&&h('span',{class:'tag'},eur(f.costLow||0)+' – '+eur(f.costHigh||f.costLow||0)),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
+function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.costLow!=null||f.costHigh!=null)&&h('span',{class:'tag'},eur(f.costLow||0)+' – '+eur(f.costHigh||f.costLow||0)),f.rate!=null&&h('span',{class:'tag',style:'background:#fdebc8;color:#8a5a00'},'⭐ '+f.rate+'/10'+(f.verdict==='revenir'?' · à refaire':f.verdict==='eviter'?' · à éviter':'')),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
  if(f.address)c.append(h('div',{class:'mut'},f.address));if(f.date)c.append(h('div',{class:'mut'},f.kind==='reservation'?new Date(f.date).toLocaleString('fr-FR'):fmtD(f.date)));
  if(f.notes)c.append(h('div',{style:'white-space:pre-wrap'},f.notes));if(f.url)c.append(link(f.url));if(f.verified)c.append(h('div',{class:'mut'},'Vérifié le '+fmtD(f.verified)));
  if(f.photos&&f.photos.length)c.append(photos(f));if((f.credits||[]).length)c.append(h('div',{class:'mut'},'Photo : '+f.credits.join(' · ')));if(f.priceSrc)c.append(h('div',{class:'mut'},'Tarif : '+f.priceSrc+' · '+fmtD(f.priceDate)+' (indicatif)'));
- c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>thumbFor(f)},'🖼 Vignette'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>priceFor(f)},'💴 Tarifs'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
+ c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>thumbFor(f)},'🖼 Vignette'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>priceFor(f)},'💴 Tarifs'),(f.kind==='idee'||f.kind==='reservation')&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>rateDialog(f)},'⭐ Noter'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
 
 V.accueil=m=>{const fi=S.fiches.filter(f=>inP(f));const p=P();const dep=fi.filter(f=>f.kind==='depense').reduce((a,f)=>a+(f.cost||0),0);
  const res=fi.filter(f=>f.kind==='reservation').reduce((a,f)=>a+(f.cost||0),0);const est=fi.filter(f=>f.kind==='idee'&&f.day).reduce((a,f)=>a+(f.cost||0),0);
@@ -251,9 +310,9 @@ V.accueil=m=>{const fi=S.fiches.filter(f=>inP(f));const p=P();const dep=fi.filte
   h('label',{},h('input',{type:'checkbox',checked:cfg.net,style:'width:auto',onchange:e=>{cfg.net=e.target.checked;saveCfg()}}),' Autoriser la consultation en ligne (https uniquement, sur clic, sans envoi de tes données)'),
   h('div',{class:'row'},[['speed','Vitesse moy. km/h'],['road','Coeff. route/vol d\'oiseau'],['eurKm','€ / km'],['perDay','Étapes / jour'],['cluster','Rayon regroupement km']].map(([k,l])=>h('label',{},l,h('input',{type:'number',step:'any',value:cfg[k],onchange:e=>{cfg[k]=+e.target.value||cfg[k];saveCfg()}}))))))}
 
-const GAZ={hiroshima:[34.3853,132.4553],matsue:[35.4681,133.0484],matsuyama:[33.8392,132.7657],fukuoka:[33.5902,130.4017],kumamoto:[32.8032,130.7079],kagoshima:[31.5966,130.5571],narita:[35.772,140.3929],haneda:[35.5494,139.7798],sapporo:[43.0618,141.3545],hakodate:[41.7687,140.7288],aomori:[40.8244,140.74],morioka:[39.7036,141.1527],aizu:[37.4947,139.9298],matsumoto:[36.2381,137.972],kanazawa:[36.5613,136.6562],nara:[34.6851,135.8048],seoul:[37.5665,126.978],jeonju:[35.8242,127.148],andong:[36.5684,128.729],gyeongju:[35.8562,129.2247],busan:[35.1796,129.0756],incheon:[37.4563,126.7052],tokyo:[35.6762,139.6503],kyoto:[35.0116,135.7681],osaka:[34.6937,135.5023]};
+const GAZ={hirosaki:[40.6031,140.4637],hiraizumi:[38.9892,141.1145],sendai:[38.2682,140.8694],nikko:[36.75,139.5983],kamakura:[35.3192,139.5467],narai:[36.0536,137.8086],otaru:[43.1907,140.9947],himeji:[34.8394,134.6939],miyajima:[34.296,132.3198],takamatsu:[34.3428,134.0466],nagasaki:[32.7503,129.8779],beppu:[33.2846,131.4913],hiroshima:[34.3853,132.4553],matsue:[35.4681,133.0484],matsuyama:[33.8392,132.7657],fukuoka:[33.5902,130.4017],kumamoto:[32.8032,130.7079],kagoshima:[31.5966,130.5571],narita:[35.772,140.3929],haneda:[35.5494,139.7798],sapporo:[43.0618,141.3545],hakodate:[41.7687,140.7288],aomori:[40.8244,140.74],morioka:[39.7036,141.1527],aizu:[37.4947,139.9298],matsumoto:[36.2381,137.972],kanazawa:[36.5613,136.6562],nara:[34.6851,135.8048],seoul:[37.5665,126.978],jeonju:[35.8242,127.148],andong:[36.5684,128.729],gyeongju:[35.8562,129.2247],busan:[35.1796,129.0756],incheon:[37.4563,126.7052],tokyo:[35.6762,139.6503],kyoto:[35.0116,135.7681],osaka:[34.6937,135.5023]};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const gaz=c=>{const k=Object.keys(GAZ).find(k=>norm(c).includes(k));return k?{lat:GAZ[k][0],lon:GAZ[k][1]}:{}};
+const gaz=c=>{const k=Object.keys(GAZ).sort((a,b)=>b.length-a.length).find(k=>norm(c).includes(k));return k?{lat:GAZ[k][0],lon:GAZ[k][1]}:{}};
 const clean=s=>s.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`#]/g,'').replace(/\\/g,'').trim();
 function splitItems(t){const o=[];for(const s of t.split(/(?<=[.!?])\s+/).map(x=>x.replace(/\.$/,'').trim()).filter(Boolean)){const ci=s.indexOf(' : ');if(ci>0){o.push(s.slice(0,ci));s.slice(ci+3).split(/,\s+/).forEach(x=>o.push(x))}else s.split(/,\s+/).forEach(x=>o.push(x))}return o.map(x=>x.trim()).filter(Boolean).map(x=>x.charAt(0).toUpperCase()+x.slice(1))}
 const MOIS=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
@@ -298,7 +357,7 @@ V.collecteur=m=>{m.append(h('h2',{},'Collecteur d\'idées'));const inp=h('textar
  inp.onkeydown=async e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const v=inp.value.trim();if(!v)return;if(v.length>160||v.includes('\n'))return importText(v);await DB.put('fiches',newFiche('idee',{title:v}));refresh()}};
  m.append(h('div',{class:'card'},inp,h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'pri',onclick:async()=>{const v=inp.value.trim();if(!v)return;if(v.length>160||v.includes('\n'))return importText(v);await DB.put('fiches',newFiche('idee',{title:v}));refresh()}},'Ajouter'),h('button',{onclick:()=>importText('')},'📥 Importer un texte long'))));
  const q=h('input',{placeholder:'Filtrer…'});const list=h('div');const draw=()=>{list.replaceChildren(...S.fiches.filter(f=>inP(f,'idee')&&(q.value===''||JSON.stringify(f).toLowerCase().includes(q.value.toLowerCase()))).sort((a,b)=>b.created.localeCompare(a.created)).map(f=>ficheCard(f)))};q.oninput=draw;
- m.append(q,h('div',{class:'row',style:'margin:8px 0'},h('button',{onclick:suggestGroups},'🧭 Suggérer des regroupements géographiques'),h('button',{onclick:()=>editFiche(newFiche('idee'),true)},'+ Fiche détaillée')),list);draw()}
+ m.append(q,h('div',{class:'row',style:'margin:8px 0'},h('button',{onclick:suggestGroups},'🧭 Regrouper par lieu'),h('button',{onclick:aiTag},'🧠 Trier par thème (IA)'),h('button',{onclick:()=>editFiche(newFiche('idee'),true)},'+ Fiche détaillée')),list);draw()}
 function suggestGroups(){const it=S.fiches.filter(f=>inP(f,'idee')&&f.lat!=null&&f.lat!=='');const g=clusters(it);const box=h('div',{},h('p',{class:'mut'},`Lieux à moins de ${cfg.cluster} km les uns des autres (réglable). Suggestions : tu valides.`));
  g.forEach((grp,i)=>box.append(h('div',{class:'card'},h('b',{},'Groupe '+(i+1)+' — '+grp.length+' lieu(x)'),h('div',{},grp.map(f=>f.title).join(' · ')),h('button',{onclick:async()=>{for(const f of grp){f.tags=[f.tags,'Groupe '+(i+1)].filter(Boolean).join(', ');await DB.put('fiches',f)}refresh()}},'Appliquer l\'étiquette'))));
  if(!g.length)box.append(h('p',{},'Ajoute des coordonnées aux idées (bouton Infos en ligne ou saisie manuelle).'));info('Regroupements',box)}
@@ -369,8 +428,8 @@ V.archives=m=>{m.append(h('h2',{},'Archives et mémoire'));const q=h('input',{pl
 
 let WL=null;const WLIB='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm';let WLM=null;
 async function loadLib(){if(!cfg.net&&!(cfg.wlInstalled&&cfg.wlInstalled.length)){if(confirm('Autoriser l\'accès internet (https) pour télécharger le moteur et le modèle ?')){cfg.net=true;saveCfg()}else throw new Error('Accès internet refusé.')}if(!navigator.gpu)throw new Error('WebGPU absent sur cet appareil/navigateur : WebLLM impossible.');if(!WLM)WLM=await import(WLIB);return WLM}
-async function ensureWL(prog){if(WL)return WL;if(!cfg.wlModel)return null;const lib=await loadLib();WL=await lib.CreateMLCEngine(cfg.wlModel,{initProgressCallback:prog||(()=>{})});return WL}
-AI.ask=async function(prompt){if(!WL&&cfg.wlModel){try{await ensureWL()}catch(e){}}
+async function ensureWL(prog){if(WL)return WL;if(!cfg.wlModel)return null;const lib=await loadLib();WL=await lib.CreateMLCEngine(cfg.wlModel,{initProgressCallback:prog||(r=>toast('🧠 Chargement du modèle… '+Math.round((r.progress||0)*100)+'%'))});return WL}
+AI.ask=async function(prompt){if(!WL&&cfg.wlModel){await ensureWL()}
  if(WL){const r=await WL.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:.2,max_tokens:1800});return r.choices[0].message.content}
  if(typeof LanguageModel==='undefined')throw new Error('Aucune IA locale activée. Va dans Plus > IA locale & photos.');
  let s;try{s=await LanguageModel.create({expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]})}catch(e){s=await LanguageModel.create()}
@@ -382,7 +441,7 @@ async function wikiPhoto(q){const r=await net('https://fr.wikipedia.org/w/api.ph
  const resp=await fetch(pg.thumbnail.source,{referrerPolicy:'no-referrer',credentials:'omit'});if(!resp.ok)return null;return{blob:await resp.blob(),credit}}
 async function thumbFor(f,quiet){const q=isStage(f)?(f.address||f.title):f.title;const r=await wikiPhoto(q).catch(e=>{if(!quiet)alert(e.message);throw e});if(!r){if(!quiet)alert('Aucune image trouvée pour « '+q+' ».');return}
  const id=uid();await DB.put('media',{id,blob:r.blob,src:'vignette'});f.photos=[...(f.photos||[]),id];f.credits=[...(f.credits||[]),r.credit];await DB.put('fiches',f);if(!quiet)refresh()}
-V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèle et les vignettes sont enregistrés sur ton appareil. Les téléchargements partent uniquement sur ton clic, en https.'));
+V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),aiInfoCard(),h('p',{class:'mut'},'Le modèle et les vignettes sont enregistrés sur ton appareil. Les téléchargements partent uniquement sur ton clic, en https.'));
  m.append(h('div',{class:'card'},h('label',{style:'color:var(--t);display:flex;gap:12px;align-items:center'},h('input',{type:'checkbox',checked:cfg.net,style:'width:24px;height:24px;flex:none',onchange:e=>{cfg.net=e.target.checked;saveCfg()}}),'Autoriser l\'accès internet (https) pour télécharger modèles et vignettes'),h('div',{class:'mut'},'WebGPU : '+(navigator.gpu?'disponible':'ABSENT — les modèles WebLLM ne pourront pas tourner sur ce navigateur'))));
  const c1=h('div',{class:'card'},h('b',{},'1. Gemini Nano (Chrome)'));const s1=h('p',{class:'mut'},'Vérification…');const pg=h('div',{class:'prog'},h('i'));c1.append(s1,pg);
  AI.state().then(s=>s1.textContent=s==='available'?'✔ Prêt à l\'emploi.':s==='absente'?'Non proposé par ce navigateur (sur mobile, souvent indisponible). Utilise l\'option 2.':'État : '+s+' (téléchargeable).');
@@ -405,7 +464,7 @@ V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèl
   const mo=x=>Math.round(x/1048576*10)/10;const other=Math.max(0,e.usage-pv-ps);const per=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;
   s4.replaceChildren(h('div',{},'Photos personnelles : '+np+' · '+mo(ps)+' Mo'),h('div',{},'Vignettes des lieux : '+nv+' · '+mo(pv)+' Mo'),h('div',{},'Modèles IA, moteur et application : ≈ '+mo(other)+' Mo'),h('div',{},h('b',{},'Total : '+mo(e.usage)+' Mo sur '+mo(e.quota)+' Mo autorisés')),h('div',{class:per?'ok':'warn'},per?'✔ Stockage protégé : le navigateur ne l\'efface pas de lui-même.':'⚠ Stockage non protégé : le navigateur peut l\'effacer si le téléphone manque de place. Exporte une sauvegarde.'))}catch(x){s4.textContent=x.message}})();
  m.append(c1,c2,c3,c4)}
-const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.5'))};
+const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.7'))};
 
 function projStats(p){const fs=S.fiches.filter(f=>f.project===p.id&&f.kind==='idee');const st=fs.filter(isStage);return{days:Math.max(0,...fs.map(f=>f.day||0)),stages:st.length,nights:st.reduce((a,f)=>a+(+((f.title.match(/(\d+)\s*nuits?/)||[])[1]||0)),0)}}
 function dayGroups(pid){const ds=S.fiches.filter(f=>f.project===pid&&f.kind==='idee'&&f.day&&hasXY(f)&&!isStage(f));return[ds.filter(f=>+f.lon<129.8),ds.filter(f=>+f.lon>=129.8)]}
@@ -447,10 +506,10 @@ function searchTrip(q){const nq=norm(q);const toks=nq.split(/[^a-z0-9]+/).filter
  const tk=toks.filter(t=>!(cityHit&&norm(cityHit.name).split(/[^a-z0-9]+/).includes(t)));
  const hit=t=>{const ts=SYN[t]||[t];return x=>ts.some(s=>x.includes(s))};
  let L=allLines();if(cityHit)L=L.filter(l=>norm(l.city)===norm(cityHit.name));
- const res=tk.length?L.map(l=>{const x=norm(l.text+' '+(l.f.title||''));const sc=tk.filter(t=>hit(t)(x)).length;return{...l,sc}}).filter(l=>l.sc>0).sort((a,b)=>b.sc-a.sc||a.n-b.n):L.map(l=>({...l,sc:1})).sort((a,b)=>a.n-b.n);
+ const res=tk.length?L.map(l=>{const x=norm(l.text);const sc=tk.filter(t=>hit(t)(x)).length;return{...l,sc}}).filter(l=>l.sc>0).sort((a,b)=>b.sc-a.sc||a.n-b.n):L.map(l=>({...l,sc:1})).sort((a,b)=>a.n-b.n);
  S.fiches.filter(f=>inP(f,'reservation')).forEach(f=>{const x=norm(f.title+' '+(f.notes||'')+' '+(f.address||''));if((!tk.length&&!cityHit)||(tk.length&&tk.every(t=>hit(t)(x)))){const n=dayOfDate(f.date);res.push({n,city:f.address||'',text:f.title+(f.sub?' ('+f.sub+')':''),f,i:0,sc:2,res:true})}});
  return{cityHit,res:res.slice(0,30),tk}}
-function askBox(){const box=h('div',{class:'card'});const inp=h('input',{placeholder:'Chercher : ryokan ? temple ? Hakodate ? musée ?'});const out=h('div');
+function askBox(){const box=h('div',{class:'card'});const inp=h('textarea',{rows:2,placeholder:'Chercher… ou coller un lieu, une adresse, un lien Maps, puis ➕'});const out=h('div');
  const run=()=>{out.replaceChildren();const q=inp.value.trim();if(!q)return;const r=searchTrip(q);
   if(r.cityHit){const dd=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&f.day&&norm(f.address)===norm(r.cityHit.name)).map(f=>f.day);if(dd.length){const a=Math.min(...dd),b=Math.max(...dd);out.append(h('div',{class:'card',style:'background:var(--p2)'},h('b',{},r.cityHit.name+' : jours '+a+' à '+b),h('div',{class:'mut'},[dayDate(a)&&shortD(dayDate(a))+' → '+shortD(dayDate(b)),r.cityHit.nights+' nuits'].filter(Boolean).join(' · '))))}}
   if(!r.res.length)out.append(h('p',{class:'mut'},'Aucun résultat dans ton programme.'));
@@ -458,7 +517,7 @@ function askBox(){const box=h('div',{class:'card'});const inp=h('input',{placeho
   if(r.res.length>12)out.append(h('p',{class:'mut'},'+ '+(r.res.length-12)+' autres résultats affinables en précisant.'));
   out.append(h('button',{onclick:async()=>{const ctx=r.res.slice(0,14).map(l=>'Jour '+(l.n||'?')+(l.n&&dayDate(l.n)?' ('+shortD(dayDate(l.n))+')':'')+(l.city?', '+l.city:'')+' : '+l.text).join('\n');const a=h('div',{class:'card'},h('p',{class:'mut'},'IA locale en cours…'));out.append(a);
    try{const ans=await AI.ask('Tu es l\'assistant du voyage. Réponds en français, en deux phrases maximum, uniquement à partir de ces extraits du programme. Si l\'information manque, dis-le.\nExtraits :\n'+ctx+'\nQuestion : '+q);a.replaceChildren(h('b',{},'Réponse de l\'IA locale (à vérifier)'),h('p',{},ans))}catch(e){a.replaceChildren(h('p',{class:'warn'},e.message),h('button',{onclick:()=>go('ia')},'Configurer l\'IA'))}}},'🧠 Demander à l\'IA locale'))};
- inp.onkeydown=e=>{if(e.key==='Enter')run()};box.append(h('b',{},'Recherche rapide'),h('div',{class:'row',style:'margin-top:6px'},inp,h('button',{class:'pri',onclick:run},'OK')),out);return box}
+ inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}};inp.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(/\n|https?:\/\//.test(t)){e.preventDefault();addDialog(t)}});box.append(h('b',{},'Rechercher ou ajouter un lieu'),h('div',{class:'row',style:'margin-top:6px'},inp,h('button',{class:'pri',onclick:run},'OK'),h('button',{onclick:()=>addDialog(inp.value)},'➕ Ajouter')),out);return box}
 /* décisions et cohérence */
 function checks(){const out=[];const md=maxDay(),st=stages(),fi=S.fiches.filter(f=>inP(f)),p=P();
  const dup=findDupes(S.cur).length;if(dup)out.push({lv:'ko',t:dup+' fiche(s) en double (import répété).',a:['Supprimer les doublons',delDupes]});
@@ -469,6 +528,8 @@ function checks(){const out=[];const md=maxDay(),st=stages(),fi=S.fiches.filter(
  const multi=[];for(let n=1;n<=md;n++){const c=[...new Set(dayFiches(n).map(f=>f.address).filter(Boolean))];if(c.length>1)multi.push(n+' ('+c.join(' + ')+')')}if(multi.length)out.push({lv:'wa',t:'Plusieurs villes le même jour : '+multi.slice(0,6).join(' ; ')+' — normal pour un jour de trajet, sinon à corriger.'});
  const nh=st.filter(s=>!fi.some(f=>f.kind==='reservation'&&f.sub==='Hébergement'&&norm(f.title+f.address).includes(norm(s.name))));if(st.length&&nh.length)out.push({lv:'wa',t:'Hébergement non enregistré : '+nh.length+' étape(s).'});
  const d=decisionStats();if(d.adefinir)out.push({lv:'wa',t:d.adefinir+' choix à trancher (lignes contenant « ou », « si », « selon »…).'});
+ const seen={};allLines().forEach(l=>{if(lstat(l.f,l.i)==='ecarte'||!l.n)return;const k=norm((l.f.pick&&l.f.pick[l.i])||l.text);if(k.length>12)(seen[k]=seen[k]||[]).push(l.n)});const rep2=Object.entries(seen).filter(([k,v])=>new Set(v).size>1);if(rep2.length)out.push({lv:'wa',t:'Même activité prévue plusieurs jours : '+rep2.slice(0,3).map(([k,v])=>'« '+k.slice(0,40)+' » (jours '+[...new Set(v)].join(', ')+')').join(' ; ')});
+ const over=[];for(let n=1;n<=md;n++){const t=dayTotals(n);if(t.hi>0&&t.re>t.hi)over.push(n)}if(over.length)out.push({lv:'ko',t:'Budget dépassé les jours : '+over.join(', ')});
  if(!p.start)out.push({lv:'wa',t:'Date de départ absente : pas de dates, ni de jour en cours.'});
  return out}
 V.decisions=m=>{m.append(h('h2',{},'Décisions & cohérence'));const ck=checks();
@@ -494,10 +555,9 @@ V.pays=m=>{m.append(h('h2',{},'Urgences & formalités'),h('p',{class:'mut'},'Pou
  m.append(h('div',{class:'row',style:'margin-top:12px'},h('button',{onclick:()=>editFiche(newFiche('formalite',{verified:localISO(new Date())}),true)},'+ Point personnalisé'),h('button',{onclick:()=>editFiche(newFiche('document'),true)},'+ Document')))}
 /* budget */
 function dayOfDate(ds){const p=P();if(!p.start||!ds)return 0;const n=Math.round((new Date(String(ds).slice(0,10)+'T12:00:00')-new Date(p.start+'T12:00:00'))/864e5)+1;return n>=1?n:0}
-function budgetRows(){const p=P(),md=maxDay(),al=p.allow||{};const R=[];for(let n=1;n<=md;n++){const co=dayCountry(n),a=al[co]||{};R.push({n,co,lo:+a.lo||0,hi:+a.hi||0,re:0,d:dayDate(n)})}
- const un={lo:0,hi:0,re:0};const add=(n,lo,hi,re)=>{const r=R[n-1];const t=r||un;t.lo+=lo;t.hi+=hi;t.re+=re};
- S.fiches.filter(f=>inP(f)).forEach(f=>{if(f.kind==='idee'&&!isStage(f)&&f.day){const lo=+(f.costLow??f.cost??0)||0,hi=+(f.costHigh??f.cost??lo)||0;add(f.day,lo,hi,0)}
-  else if(f.kind==='reservation'){const c=+f.cost||0;add(dayOfDate(f.date),c,c,0)}else if(f.kind==='depense')add(f.day||dayOfDate(f.date),0,0,+f.cost||0)});
+function budgetRows(){const p=P(),md=maxDay(),al=p.allow||{};const R=[],un={lo:0,hi:0,re:0};
+ for(let n=1;n<=md;n++){const t=dayTotals(n),co=dayCountry(n),a=al[co]||{};const b=t.det?{lo:0,hi:0}:{lo:+a.lo||0,hi:+a.hi||0};R.push({n,co,lo:t.lo+b.lo,hi:t.hi+b.hi,re:t.re,d:dayDate(n)})}
+ S.fiches.filter(f=>inP(f)).forEach(f=>{if(f.kind==='reservation'){const n=dayOfDate(f.date);if(!n||n>md){un.lo+=+f.cost||0;un.hi+=+f.cost||0}}else if(f.kind==='depense'){const n=f.day||dayOfDate(f.date);if(!n||n>md)un.re+=+f.cost||0}});
  return{R,un}}
 V.budget=m=>{const p=P();m.append(h('h2',{},'Budget'));const{R,un}=budgetRows();const mode=S.bMode||'total';
  const modes=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['pays','Pays'],['total','Séjour']];
@@ -528,6 +588,77 @@ async function priceFor(f){const d=h('dialog',{class:'bigdlg'});const box=h('div
    h('div',{class:'row'},snip.length&&h('button',{onclick:async()=>{try{const a=await AI.ask('Extraits de guide :\n'+snip.join('\n')+'\nDonne le tarif d\'entrée adulte pour « '+f.title+' » au format JSON {"low":nombre,"high":nombre,"currency":"EUR|KRW|JPY"}. Si absent : {}.');const j=JSON.parse(a.match(/\{[\s\S]*\}/)[0]);if(j.low)lo.value=j.low;if(j.high)hi.value=j.high;if(j.currency&&['EUR','KRW','JPY'].includes(j.currency)){cur.value=j.currency;cur.onchange()}}catch(e){alert('IA : '+e.message)}}},'🧠 Extraire avec l\'IA'),
    h('button',{class:'pri',onclick:async()=>{const r=+rate.value;if(!r||(!lo.value&&!hi.value))return alert('Saisis un prix et un taux.');cfg.fx=Object.assign({},cfg.fx,{[cur.value]:r});saveCfg();f.costLow=Math.round((+lo.value||+hi.value)*r*100)/100;f.costHigh=Math.round((+hi.value||+lo.value)*r*100)/100;f.priceSrc=res?'Wikivoyage ('+res.L+') — '+res.pg.title:'saisie manuelle';f.priceDate=localISO(new Date());await DB.put('fiches',f);d.close();d.remove();refresh()}},'Enregistrer en €'))))
  }catch(e){box.replaceChildren(h('p',{class:'warn'},e.message))}}
+
+/* ===== 9.6 : coordonnées, IA visible, toast ===== */
+async function fillCoords(){for(const f of S.fiches){if(f.kind!=='idee'||hasXY(f))continue;const g=gaz(f.address||f.title||'');if(g.lat!=null){f.lat=g.lat;f.lon=g.lon;if(!f.address&&isStage(f))f.address=(f.title||'').split(' — ')[0];await DB.put('fiches',f)}}}
+function toast(t){const e=$('#toast');if(e){e.textContent=t;e.style.display='block'}}
+function untoast(){const e=$('#toast');if(e)e.style.display='none'}
+function logAI(pr,t0,ok,err){try{const l=JSON.parse(localStorage.getItem('aiLog')||'[]');l.unshift({t:Date.now(),task:pr.slice(0,60).replace(/\s+/g,' '),ms:Date.now()-t0,ok,err:err||'',eng:WL?cfg.wlModel:'Gemini Nano'});localStorage.setItem('aiLog',JSON.stringify(l.slice(0,12)))}catch(e){}}
+const _ask=AI.ask;AI.ask=async function(prompt){const t0=Date.now();toast('🧠 IA locale au travail…');try{const r=await _ask(prompt);logAI(prompt,t0,true);return r}catch(e){logAI(prompt,t0,false,e.message);throw e}finally{untoast();const ac=$('#aiDot');if(ac)ac.textContent=WL?'🧠 IA prête':cfg.wlModel?'🧠 IA installée':'🧠 IA off'}};
+function aiInfoCard(){const st=WL?'✔ Moteur chargé : '+cfg.wlModel:cfg.wlModel?'Modèle installé ('+cfg.wlModel+'). Il se charge à la première demande (20 à 60 s).':'Aucun modèle actif.';
+ let log=[];try{log=JSON.parse(localStorage.getItem('aiLog')||'[]')}catch(e){}
+ const U=['Import : comprendre un texte libre et proposer des fiches (« Analyser avec l\'IA »).','Collecteur : trier les idées par thème (« Trier par thème »).','Jour : répartir les activités dans la journée (« Répartir la journée »).','Recherche rapide : répondre à une question à partir de ton programme.','Tarifs : extraire un prix des extraits Wikivoyage.','Carnet : rédiger un récit à partir de tes notes.'];
+ return h('div',{class:'card'},h('b',{},'Que fait l\'IA dans l\'app ?'),h('p',{},st),U.map(x=>h('div',{style:'padding:2px 0'},'• '+x)),h('p',{class:'mut'},'Elle ne calcule ni les circuits, ni les distances, ni le budget : ce sont des algorithmes classiques, exacts et instantanés. Elle ne travaille jamais en arrière-plan : elle n\'agit que si tu touches un bouton 🧠, et un message s\'affiche pendant qu\'elle travaille.'),
+  h('b',{},'Dernières actions'),log.length?log.map(l=>h('div',{class:'mut'},new Date(l.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+(l.ok?'✔':'✖')+' '+Math.round(l.ms/1000)+' s · '+l.task.slice(0,44)+(l.ok?'':' — '+l.err))):h('div',{class:'mut'},'Aucune pour l\'instant.'),
+  h('button',{style:'margin-top:8px',onclick:async()=>{try{const r=await AI.ask('Réponds uniquement : prêt.');alert('Réponse : '+r);render()}catch(e){alert(e.message);render()}}},'Tester maintenant'))}
+async function aiTag(){const L=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&!/^Jour/.test(f.title)&&!(f.tags||'').trim()).slice(0,30);if(!L.length)return alert('Aucune idée sans étiquette à trier.');
+ const T=['Culture','Gastronomie','Nature','Artisanat','Hébergement','Transport','Shopping','Autre'];
+ try{const r=await AI.ask('Classe chaque idée de voyage dans un thème parmi : '+T.join(', ')+'. Réponds UNIQUEMENT par un tableau JSON [{"n":1,"tag":"Culture"}].\n'+L.map((f,i)=>(i+1)+'. '+f.title).join('\n'));const a=JSON.parse(r.match(/\[[\s\S]*\]/)[0]);let c=0;for(const x of a){const f=L[(+x.n)-1];if(f&&T.includes(x.tag)){f.tags=x.tag;await DB.put('fiches',f);c++}}toast('🧠 '+c+' idée(s) classée(s).');setTimeout(untoast,2500);refresh()}catch(e){untoast();alert(e.message)}}
+
+/* ===== 9.7 : ajout de lieux, classement par jour, notes ===== */
+const TYPES={restaurant:'Restaurant',bar:'Bar / café',hebergement:'Hébergement',visite:'Visite / lieu',info:'Info'};
+function classify(t){const x=norm(t);
+ if(/ryokan|hotel|auberge|guesthouse|guest house|hostel|capsule|minpaku|airbnb|hebergement/.test(x))return'hebergement';
+ if(/\bbar\b|cafe|coffee|\bpub\b|cocktail|salon de the|tea house|brasserie/.test(x))return'bar';
+ if(/restaurant|resto|ramen|sushi|udon|soba|tempura|yakiniku|bbq|kaiseki|izakaya|bistro|bibimbap|tonkatsu|okonomiyaki|takoyaki|kimbap|tabelog|street food|cuisine|gukbap|donburi/.test(x))return'restaurant';
+ if(/temple|sanctuaire|shrine|jinja|jingu|taisha|dera\b|-ji\b|musee|museum|parc|jardin|chateau|palais|tour\b|pont|village|quartier|marche|onsen|mont\b|lac\b|plage|observatoire|galerie|atelier|gare/.test(x))return'visite';
+ return(t.length>90||!/[A-ZÉ]/.test(t))?'info':'visite'}
+function parsePlace(raw){let s=raw.trim().replace(/^[-•*\d.)\s]+(?=\S)/,'');let lat=null,lon=null,name=s,addr='';const mm=s.match(/https?:\/\/\S+/);
+ if(mm){const u=mm[0];const x=u.match(/\/place\/([^/@?]+)/);if(x)name=decodeURIComponent(x[1].replace(/\+/g,' '));const c=u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/[?&](?:q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);if(c){lat=+c[1];lon=+c[2]}s=s.replace(u,'').trim();if(!x)name=s||'Lieu (lien)'}
+ const ll=name.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);if(ll){lat=+ll[1];lon=+ll[2];name='Point GPS'}
+ const dash=name.split(/\s+[—–-]\s+|\s*\|\s*/);if(dash.length>1){name=dash[0].trim();addr=dash.slice(1).join(', ').trim()}else if(name.includes(',')){const g=name.split(',');name=g[0].trim();addr=g.slice(1).join(',').trim()}
+ return{raw,name:(name||raw).slice(0,80),addr,lat,lon,type:classify(raw)}}
+const nearestStage=(lat,lon)=>{let b=null;stages().filter(s=>hasXY(s.f)).forEach(s=>{const km=hav({lat:+s.f.lat,lon:+s.f.lon},{lat,lon});if(!b||km<b.km)b={s,km}});return b};
+function dayPts(n){const pts=[];dayFiches(n).forEach(f=>{if(!/^Jour/.test(f.title)&&hasXY(f))pts.push({lat:+f.lat,lon:+f.lon});if(f.lg)Object.values(f.lg).forEach(g=>g&&pts.push(g))});S.fiches.filter(f=>inP(f,'idee')&&f.cday===n&&hasXY(f)).forEach(f=>pts.push({lat:+f.lat,lon:+f.lon}));if(!pts.length){const c=dayFiches(n).find(hasXY);if(c)pts.push({lat:+c.lat,lon:+c.lon})}return pts}
+function proposeDays(it){let st=null,km=null;if(it.lat!=null){const ns=nearestStage(it.lat,it.lon);if(ns){st=ns.s;km=ns.km}}else{const nq=norm(it.raw);st=stages().find(s=>nq.includes(norm(s.name)))||null}
+ if(!st)return{st:null,km:null,far:false,days:[]};const md=maxDay(),days=[];
+ for(let n=1;n<=md;n++){const L=dayFiches(n);if(norm((L.find(f=>f.address)||{}).address)!==norm(st.name))continue;const pts=dayPts(n);const load=L.reduce((a,f)=>a+fLines(f).length,0);const d=(it.lat!=null&&pts.length)?Math.min(...pts.map(q=>hav(q,{lat:it.lat,lon:it.lon}))):null;days.push({n,d,load,score:(d==null?5:d)+.6*load})}
+ days.sort((a,b)=>a.score-b.score);return{st,km,far:km!=null&&km>60,days:days.slice(0,3)}}
+const defSlot=it=>{const x=norm(it.raw);if(it.type==='restaurant')return/soir|diner/.test(x)?'dinner':'lunch';if(it.type==='bar')return/cafe|coffee|matin/.test(x)?'bfast':'night';return guessSlot(it.raw,0,1)};
+async function aiClassify(items){const r=await AI.ask('Pour chaque élément, donne un nom court et un type parmi restaurant, bar, hebergement, visite, info. Réponds UNIQUEMENT par un JSON [{"n":1,"name":"","type":"restaurant"}].\n'+items.map((x,i)=>(i+1)+'. '+x.raw.slice(0,160)).join('\n'));const a=JSON.parse(r.match(/\[[\s\S]*\]/)[0]);a.forEach(x=>{const it=items[(+x.n)-1];if(it){if(x.name)it.name=String(x.name).slice(0,80);if(TYPES[x.type])it.type=x.type}})}
+function addDialog(initial=''){const d=h('dialog',{class:'bigdlg'});const ta=h('textarea',{class:'big',style:'min-height:18vh',placeholder:'Un lieu par ligne : nom, adresse, lien Google Maps, restaurant, info…'});ta.value=initial;const box=h('div');let items=[];
+ const close=()=>{d.close();d.remove()};
+ const draw=()=>{box.replaceChildren();if(!items.length)return;box.append(h('p',{class:'mut'},items.length+' élément(s). Vérifie le type et le jour proposé, puis valide.'));
+  items.forEach(it=>{const pr=it.pr;const card=h('div',{class:'card',style:'background:var(--p2);box-shadow:none'});
+   card.append(h('div',{class:'row'},h('input',{value:it.name,onchange:e=>{it.name=e.target.value}}),h('select',{style:'flex:none;width:auto',onchange:e=>{it.type=e.target.value;it.slot=defSlot(it);draw()}},Object.entries(TYPES).map(([k,l])=>h('option',{value:k,selected:it.type===k},l)))));
+   card.append(h('div',{class:it.pr.far?'warn':'mut'},pr.st?(it.lat!=null?'📍 ':'🏙 ')+pr.st.name+(pr.km!=null?' · à '+pr.km.toFixed(1)+' km de l\'étape':'')+(pr.far?' — hors circuit, à vérifier':''):'Ville ou position inconnue'));
+   if(it.type==='hebergement'||it.type==='info'&&!pr.days.length)card.append(h('div',{class:'mut'},it.type==='hebergement'?'Sera enregistré comme réservation à confirmer.':'Sera gardé dans le Collecteur.'));
+   if(pr.days.length){card.append(h('div',{class:'mut'},'Jour proposé (par proximité et charge) :'),h('div',{class:'chips2'},pr.days.map(x=>h('button',{class:'pill'+(it.sel===x.n?' sel':''),onclick:()=>{it.sel=x.n;draw()}},'Jour '+x.n+(dayDate(x.n)?' · '+shortD(dayDate(x.n)):'')+' · '+(x.d!=null?x.d.toFixed(1)+' km':'ville')+' · '+x.load+' act.')),h('button',{class:'pill'+(!it.sel?' sel':''),onclick:()=>{it.sel=0;draw()}},'Collecteur')))}
+   if(['restaurant','bar','visite','info'].includes(it.type)&&it.sel)card.append(h('label',{},'Créneau',h('select',{onchange:e=>{it.slot=e.target.value}},SL.map(([k,l])=>h('option',{value:k,selected:it.slot===k},l)))));
+   card.append(h('label',{style:'color:var(--t);display:flex;gap:8px;align-items:center'},h('input',{type:'checkbox',checked:it.on,style:'width:22px;height:22px;flex:none',onchange:e=>{it.on=e.target.checked}}),'Ajouter'));box.append(card)});
+  box.append(h('div',{class:'row'},h('button',{onclick:async()=>{try{await aiClassify(items);items.forEach(it=>{it.pr=proposeDays(it);it.slot=defSlot(it)});draw()}catch(e){untoast();alert(e.message)}}},'🧠 Aide de l\'IA pour le type'),h('button',{class:'pri',onclick:commit},'✔ Valider ('+items.filter(x=>x.on).length+')')))};
+ const commit=async()=>{let c=0,first=0;for(const it of items.filter(x=>x.on)){const pr=it.pr,city=pr.st?pr.st.name:'',n=it.sel||0;const base={title:it.name,address:city,lat:it.lat,lon:it.lon,notes:it.addr||''};
+   if(it.type==='hebergement'){await DB.put('fiches',newFiche('reservation',{...base,sub:'Hébergement',paid:'Non',date:n&&dayDate(n)?localISO(dayDate(n))+'T18:00':''}))}
+   else if(it.type==='restaurant'||it.type==='bar'){await DB.put('fiches',newFiche('idee',{...base,tags:it.type==='bar'?'Bar':'Restaurant',cday:n||0,cslot:it.slot}));if(n){const o=slotObj(n,it.slot);if(!o.place)o.place=it.name;await svP()}}
+   else{const mo=Math.max(0,...S.fiches.filter(f=>inP(f,'idee')&&f.day===n).map(f=>f.order||0));await DB.put('fiches',newFiche('idee',{...base,tags:it.type==='info'?'Info':'Visite',day:n,order:mo+1,sl:{0:it.slot}}))}
+   c++;if(n&&!first)first=n}
+  close();toast('✔ '+c+' élément(s) ajouté(s)');setTimeout(untoast,2500);if(first)S.day=first;await load();S.view=first?'jour':'collecteur';render()};
+ const go1=h('button',{class:'pri',onclick:async()=>{items=ta.value.split(/\n+/).map(x=>x.trim()).filter(Boolean).map(parsePlace);if(!items.length)return;
+   for(let k=0;k<items.length;k++){const it=items[k];if(it.lat==null&&it.type!=='info'){try{toast('📍 Recherche '+(k+1)+'/'+items.length+' : '+it.name);const g=await geocode([it.name,it.addr].filter(Boolean).join(', '));if(g){it.lat=g.lat;it.lon=g.lon}}catch(e){break}await new Promise(r=>setTimeout(r,1100))}}
+   untoast();items.forEach(it=>{it.pr=proposeDays(it);it.slot=defSlot(it);it.sel=it.pr.days.length&&!it.pr.far?it.pr.days[0].n:0;it.on=true});draw()}},'Analyser et classer');
+ d.append(h('h2',{},'Ajouter au voyage'),h('p',{class:'mut'},'Lieu, adresse, restaurant, lien Google Maps ou simple information. Les coordonnées se cherchent en ligne si tu l\'autorises ; sinon la ville est déduite du texte.'),ta,h('div',{class:'row',style:'margin:8px 0'},go1,h('button',{onclick:close},'Fermer')),box);document.body.append(d);d.showModal();if(initial.trim())setTimeout(()=>go1.click(),0)}
+/* notes sur 10 */
+function rateDialog(f,done){const d=h('dialog');const out=h('b',{style:'font-size:28px;color:var(--a)'},(f.rate??7)+'/10');const r=h('input',{type:'range',min:0,max:10,step:1,value:f.rate??7});let vd=f.verdict||'';const note=h('textarea',{rows:3,placeholder:'Ce que tu as pensé, ce qu\'il faut commander ou éviter…'});note.value=f.rateNote||'';
+ const V3=[['revenir','👍 À refaire'],['neutre','😐 Correct'],['eviter','👎 À éviter']];const chips=h('div',{class:'chips2'});const dc=()=>chips.replaceChildren(...V3.map(([k,l])=>h('button',{type:'button',class:'pill'+(vd===k?' sel':''),onclick:()=>{vd=k;dc()}},l)));dc();
+ r.oninput=()=>{out.textContent=r.value+'/10';if(!f.verdict){vd=+r.value>=8?'revenir':+r.value<=4?'eviter':'neutre';dc()}};
+ d.append(h('h2',{},'Noter : '+f.title),out,r,h('div',{class:'mut'},'0 = à fuir · 10 = exceptionnel'),chips,note,h('div',{class:'row',style:'margin-top:10px'},h('button',{onclick:()=>{d.close();d.remove()}},'Annuler'),h('button',{class:'pri',onclick:async()=>{f.rate=+r.value;f.verdict=vd||(f.rate>=8?'revenir':f.rate<=4?'eviter':'neutre');f.rateNote=note.value.trim();f.rateDate=localISO(new Date());await DB.put('fiches',f);d.close();d.remove();done?done():refresh()}},'Enregistrer')));document.body.append(d);d.showModal()}
+async function rateByName(name,city,slot){let f=S.fiches.find(x=>inP(x)&&x.kind==='idee'&&norm(x.title)===norm(name)&&!/^Jour/.test(x.title));if(!f){f=newFiche('idee',{title:name,address:city,tags:(slot==='night'||slot==='bfast')?'Bar':'Restaurant'});await DB.put('fiches',f);S.fiches.push(f)}rateDialog(f)}
+V.adresses=m=>{m.append(h('h2',{},'Mes adresses'),h('p',{class:'mut'},'Restaurants, bars, hébergements et lieux notés sur tous tes voyages : ta mémoire pour y retourner ou les éviter.'));
+ const tab=S.adTab||'revenir';const isAd=f=>(f.kind==='idee'&&!/^Jour/.test(f.title)&&!isStage(f)&&(/restaurant|bar|café|cafe|izakaya|resto/i.test(f.tags||'')||f.rate!=null))||(f.kind==='reservation'&&f.sub==='Hébergement')||f.rate!=null;
+ const A=S.fiches.filter(isAd);const cnt={revenir:A.filter(f=>f.verdict==='revenir').length,neutre:A.filter(f=>f.verdict==='neutre').length,eviter:A.filter(f=>f.verdict==='eviter').length,nn:A.filter(f=>f.rate==null).length};
+ m.append(h('div',{class:'tabs'},[['revenir','👍 À refaire ('+cnt.revenir+')'],['neutre','😐 Correct ('+cnt.neutre+')'],['eviter','👎 À éviter ('+cnt.eviter+')'],['nn','Non noté ('+cnt.nn+')']].map(([k,l])=>h('button',{class:tab===k?'on':'',onclick:()=>{S.adTab=k;render()}},l))));
+ const L=A.filter(f=>tab==='nn'?f.rate==null:f.verdict===tab).sort((a,b)=>(b.rate||0)-(a.rate||0));if(!L.length)m.append(h('p',{class:'mut'},'Rien ici pour l\'instant.'));
+ L.forEach(f=>{const c=ficheCard(f);const pr=S.projets.find(p=>p.id===f.project);if(f.rateNote)c.insertBefore?null:null;c.prepend(h('div',{class:'mut'},(pr?pr.name:'')+(f.address?' · '+f.address:'')+(f.rateDate?' · noté le '+fmtD(f.rateDate):'')));if(f.rateNote)c.append(h('div',{style:'margin-top:4px'},'« '+f.rateNote+' »'));m.append(c)})}
 
 (async()=>{await DB.open();await load();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})().catch(e=>{$('#main').textContent='Erreur : '+e.message});
 </script></body></html>
