@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https:; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#b5502e"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Compagnon de Voyage</title><style>
 :root{--bg:#f5efe6;--p:#fffdf9;--p2:#ece4d6;--t:#27221c;--m:#7d7467;--a:#b5502e;--ok:#3f7a5a;--ko:#c0392b;--r:16px;--ln:#e0d6c6}
@@ -40,6 +40,20 @@ dialog{background:var(--p);color:var(--t);border:0;border-radius:22px;width:min(
 .it.done{opacity:.5;text-decoration:line-through}.it.done:before{background:var(--ok)}
 .map{position:relative;overflow:hidden;border-radius:20px;background:#e8dfd0;margin:8px auto;touch-action:pan-y}.map img{position:absolute;width:256px;height:256px}.map svg{position:absolute;inset:0}
 .pm{display:flex;align-items:center;gap:12px;background:var(--p);border-radius:var(--r);padding:14px;margin:8px 0;cursor:pointer}.pm .i{font-size:24px}
+
+body{font-size:17px}
+dialog.bigdlg{width:96vw;max-width:720px}dialog textarea.big{min-height:40vh;font-size:16px}
+.scroller{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.sc{min-width:140px;max-width:140px;background:var(--p);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px #0002;flex:none}
+.sc .imgc{width:100%;height:84px;object-fit:cover;display:block}.sc .tx{padding:8px 10px}.sc b{display:block;font-size:16px}
+details.st{background:var(--p);border-radius:18px;margin:12px 0;box-shadow:0 1px 3px #0002;overflow:hidden}
+details.st summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}details.st summary::-webkit-details-marker{display:none}
+details.st summary:after{content:"›";margin-left:auto;font-size:26px;color:var(--m);transition:transform .2s}details.st[open] summary:after{transform:rotate(90deg)}
+.sthumb{width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none}
+.drow{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--ln);cursor:pointer}
+.dn{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.drow b{font-size:17px;line-height:1.3}
+.prog{height:12px;background:var(--p2);border-radius:8px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--a);width:0;transition:width .3s}
 </style></head><body>
 <header><div class="brand">Compagnon</div><select id="projSel"></select></header><main id="main"></main><nav id="nav"></nav>
 <script>
@@ -135,7 +149,7 @@ async function draft(entries,style){const base=entries.map(e=>`- ${e.title}${e.a
 /* ---------- vues ---------- */
 const V={};
 const TABS=[['voyage','Voyage','🧭'],['jour','Jour','📅'],['carte','Carte','🗺️'],['carnet','Carnet','📖'],['plus','Plus','☰']];
-const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages'};
+const SUB={collecteur:'Collecteur',projets:'Projets',circuits:'Circuits',planning:'Planning',logistique:'Budget & réservations',formalites:'Formalités',partage:'Partage & sauvegarde',archives:'Archives',accueil:'Réglages',ia:'IA locale & photos'};
 function go(v){S.view=v;render();scrollTo(0,0)}
 function render(){const tab=TABS.some(t=>t[0]===S.view)?S.view:'plus';
  $('#nav').replaceChildren(...TABS.map(([k,l,i])=>h('button',{class:tab===k?'on':'',onclick:()=>go(k)},h('span',{class:'ic'},i),l)));
@@ -154,15 +168,20 @@ function stages(){const all=S.fiches.filter(f=>inP(f,'idee')&&isStage(f));const 
 const colorOf=(c,st)=>{const i=st.findIndex(s=>norm(s.name)===norm(c));return PAL[(i<0?0:i)%PAL.length]};
 function empty(m){m.append(h('div',{class:'card',style:'text-align:center;padding:30px 18px'},h('div',{style:'font-size:42px'},'🧭'),h('h2',{},'Ton voyage commence ici'),h('p',{class:'mut'},'Colle ton itinéraire (même en vrac) : il est découpé en étapes et en jours, tu valides.'),h('div',{class:'row',style:'justify-content:center'},h('button',{class:'pri',onclick:()=>importText('')},'📥 Coller un itinéraire'),h('button',{onclick:()=>go('collecteur')},'Ajouter une idée'))))}
 
-V.voyage=m=>{const p=P();const st=stages();const md=maxDay();const nights=st.reduce((a,s)=>a+s.nights,0);
- const fi=S.fiches.filter(f=>inP(f));let cd='';if(p.start){const n=Math.ceil((new Date(p.start+'T00:00:00')-Date.now())/864e5);cd=n>0?'J-'+n:(md&&todayDay()>=1&&Date.now()<=new Date((p.end||p.start)+'T23:59:59')?'En cours':'')}
- m.append(h('div',{class:'hero'},h('small',{},cd||'Voyage'),h('h1',{},p.name),h('p',{},[p.dest,p.start&&fmtD(p.start)].filter(Boolean).join(' · ')||'Ajoute une destination et des dates dans Projets'),h('div',{class:'chips'},h('span',{},(md||0)+' jours'),h('span',{},nights+' nuits'),h('span',{},st.length+' étapes'),h('span',{},fi.filter(f=>f.kind==='carnet').length+' souvenirs'))));
+function thumb(f,cls,col){if(f&&f.photos&&f.photos[0]){const im=h('img',{class:cls,alt:'',style:'background:'+col});DB.get('media',f.photos[0]).then(x=>{if(x)im.src=URL.createObjectURL(x.blob)});return im}return h('div',{class:cls,style:'background:'+col})}
+V.voyage=m=>{const p=P();const st=stages();const md=maxDay();const nights=st.reduce((a,s)=>a+s.nights,0);const fi=S.fiches.filter(f=>inP(f));
+ let cd='';if(p.start){const n=Math.ceil((new Date(p.start+'T00:00:00')-Date.now())/864e5);cd=n>0?'J-'+n:''}
+ m.append(h('div',{class:'hero'},h('small',{},cd||'Voyage'),h('h1',{},p.name),h('p',{},[p.dest,p.start&&fmtD(p.start)].filter(Boolean).join(' · ')||'Renseigne les dates dans Plus > Projets'),h('div',{class:'chips'},h('span',{},(md||0)+' jours'),h('span',{},nights+' nuits'),h('span',{},st.length+' étapes'),h('span',{},fi.filter(f=>f.kind==='carnet').length+' souvenirs'))));
  if(!fi.filter(f=>f.kind==='idee').length)return empty(m);
- if(st.length){m.append(h('h3',{},'Les étapes'),h('div',{class:'frise'},st.map((s,i)=>h('div',{class:'seg',style:`flex:${Math.max(1,s.nights)};background:${PAL[i%PAL.length]}`},h('b',{},s.name),s.nights+' n'))))}
- if(md){m.append(h('h3',{},'Jour par jour'));for(let n=1;n<=md;n++){const L=dayFiches(n);const city=(L.find(f=>f.address)||{}).address||'';const dd=dayDate(n);const first=L[0];const sub=first&&first.notes?first.notes.split('\n')[0].replace(/^•\s*/,''):'';
-  const t=first?first.title.replace(/^Jour\s+\d+\s*[—–-]\s*/,''):'';
-  m.append(h('div',{class:'dcard',style:'border-left-color:'+colorOf(city,st),onclick:()=>{S.day=n;go('jour')}},h('div',{class:'n'},n),h('div',{},h('b',{},t||'Jour '+n),h('div',{class:'mut'},[city,dd&&dd.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})].filter(Boolean).join(' · ')),sub&&h('div',{class:'mut'},sub+(L[0].notes.split('\n').length>1?' …':'')))))}}
- const todo=[];const nc=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&!f.day).length;if(nc)todo.push(nc+' idée(s) non planifiée(s)');const hb=st.filter(s=>!fi.some(f=>f.kind==='reservation'&&f.sub==='Hébergement'&&norm(f.title+f.address).includes(norm(s.name))));if(st.length&&hb.length)todo.push('Hébergement à réserver : '+hb.map(s=>s.name).join(', '));if(fi.some(f=>f.kind==='reservation'&&f.sub==='Transport'&&!f.date))todo.push('Transports sans date/heure');if(!p.start)todo.push('Dates du voyage à renseigner');
+ if(st.length)m.append(h('h3',{},'Étapes'),h('div',{class:'scroller'},st.map((s,i)=>h('div',{class:'sc'},thumb(s.f,'imgc',PAL[i%PAL.length]),h('div',{class:'tx'},h('b',{},s.name),h('span',{class:'mut'},s.nights?s.nights+' nuits':''))))));
+ const groups=[];for(let n=1;n<=md;n++){const L=dayFiches(n);const city=(L.find(f=>f.address)||{}).address||'Autre';let g=groups[groups.length-1];if(!g||norm(g.city)!==norm(city)){g={city,days:[]};groups.push(g)}g.days.push({n,L})}
+ const today=todayDay();m.append(h('h3',{},'Jour par jour'));
+ groups.forEach((g,gi)=>{const sf=st.find(s=>norm(s.name)===norm(g.city));const col=colorOf(g.city,st);const a=g.days[0].n,b=g.days[g.days.length-1].n;const da=dayDate(a),db=dayDate(b);const sh=x=>x.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const d=h('details',{class:'st',open:p.start?g.days.some(x=>x.n===today):gi===0});
+  d.append(h('summary',{},thumb(sf&&sf.f,'sthumb',col),h('div',{},h('b',{style:'font-size:19px'},g.city),h('div',{class:'mut'},(a===b?'Jour '+a:'Jours '+a+' à '+b)+(sf&&sf.nights?' · '+sf.nights+' nuits':'')+(da?' · '+sh(da)+(a===b?'':' → '+sh(db)):'')))));
+  g.days.forEach(({n,L})=>{const f0=L[0];const t=f0?f0.title.replace(/^Jour\s+\d+\s*[—–-]\s*/,''):'Jour '+n;const cnt=f0&&/^Jour/.test(f0.title)&&f0.notes?f0.notes.split('\n').filter(Boolean).length:L.length;const dd=dayDate(n);
+   d.append(h('div',{class:'drow',style:'--c:'+col,onclick:()=>{S.day=n;go('jour')}},h('div',{class:'dn'},n),h('div',{},h('b',{},t),h('div',{class:'mut'},[dd&&dd.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}),cnt+' point'+(cnt>1?'s':'')].filter(Boolean).join(' · ')))))});m.append(d)});
+ const todo=[];const nc=S.fiches.filter(f=>inP(f,'idee')&&!isStage(f)&&!f.day).length;if(nc)todo.push(nc+' idée(s) non planifiée(s)');const hb=st.filter(s=>!fi.some(f=>f.kind==='reservation'&&f.sub==='Hébergement'&&norm(f.title+f.address).includes(norm(s.name))));if(st.length&&hb.length)todo.push('Hébergements à réserver : '+hb.length+' étapes');if(fi.some(f=>f.kind==='reservation'&&f.sub==='Transport'&&!f.date))todo.push('Transports sans date/heure');if(!p.start)todo.push('Dates du voyage à renseigner');
  if(todo.length)m.append(h('h3',{},'À faire'),h('div',{class:'card'},todo.map(x=>h('div',{style:'padding:3px 0'},'• '+x))))}
 
 V.jour=m=>{const md=maxDay();if(!md)return empty(m);let n=Math.max(1,Math.min(md,S.day||todayDay()));S.day=n;const L=dayFiches(n);const dd=dayDate(n);const st=stages();const city=(L.find(f=>f.address)||{}).address||'';
@@ -194,13 +213,13 @@ V.carte=m=>{m.append(h('h2',{},'Carte'));let st=stages().filter(s=>hasXY(s.f)).m
  m.append(h('p',{class:'mut'},cfg.net?'Fond OpenStreetMap chargé (tuiles en https).':'Schéma hors ligne. Active la consultation en ligne (Plus > Réglages) pour afficher le fond de carte OpenStreetMap.'));
  st.forEach((s,i)=>{if(i===st.length-1)return;const n=st[i+1];const km=hav(s,n)*cfg.road;m.append(h('div',{class:'card row'},h('b',{},(i+1)+'. '+s.name+' → '+n.name),h('span',{class:'mut',style:'margin-left:auto'},'~'+Math.round(km)+' km · '+(km/cfg.speed).toFixed(1)+' h')))})}
 
-V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
+V.plus=m=>{m.append(h('h2',{},'Plus'));const R=[['📥','Importer un texte','Coller un itinéraire, des notes',()=>importText('')],['💡','Collecteur','Toutes tes idées en vrac','collecteur'],['🛤️','Circuits','Comparer les variantes d\'itinéraire','circuits'],['🗓️','Planning','Organiser les jours','planning'],['💶','Budget & réservations','Dépenses, hôtels, correspondances','logistique'],['🛂','Formalités','Documents, urgences, sources officielles','formalites'],['🗂️','Projets','Tes voyages et archives','projets'],['🔍','Archives','Rechercher dans toute ta mémoire','archives'],['📤','Partage & sauvegarde','Carnet PDF, export complet','partage'],['🧠','IA locale & photos','Télécharger un modèle, vignettes des lieux','ia'],['⚙️','Réglages','IA locale, accès en ligne, calculs','accueil']];
  R.forEach(([i,t,d,a])=>m.append(h('div',{class:'pm',onclick:()=>typeof a==='function'?a():go(a)},h('div',{class:'i'},i),h('div',{},h('b',{},t),h('div',{class:'mut'},d)))))}
 function ficheCard(f,opts={}){const c=h('div',{class:'card'});c.append(h('div',{class:'row'},h('b',{},f.title),f.sub&&h('span',{class:'tag'},f.sub),f.cat&&h('span',{class:'tag'},f.cat),f.cost!=null&&f.cost!==''&&h('span',{class:'tag'},eur(f.cost)),(f.tags||'').split(',').filter(x=>x.trim()).map(t=>h('span',{class:'tag'},t.trim())),f.lat!=null&&f.lat!==''?h('span',{class:'tag'},'📍'):(f.kind==='idee'&&h('span',{class:'tag warn'},'sans coordonnées'))));
  if(f.address)c.append(h('div',{class:'mut'},f.address));if(f.date)c.append(h('div',{class:'mut'},f.kind==='reservation'?new Date(f.date).toLocaleString('fr-FR'):fmtD(f.date)));
  if(f.notes)c.append(h('div',{style:'white-space:pre-wrap'},f.notes));if(f.url)c.append(link(f.url));if(f.verified)c.append(h('div',{class:'mut'},'Vérifié le '+fmtD(f.verified)));
- if(f.photos&&f.photos.length)c.append(photos(f));
- c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
+ if(f.photos&&f.photos.length)c.append(photos(f));if((f.credits||[]).length)c.append(h('div',{class:'mut'},'Photo : '+f.credits.join(' · ')));
+ c.append(h('div',{class:'row',style:'margin-top:8px'},h('button',{onclick:()=>editFiche(f)},'Modifier'),h('button',{onclick:()=>addPhotos(f)},'📷 Photos'),f.kind==='idee'&&h('button',{onclick:()=>lookup(f)},'🌐 Infos en ligne'),f.kind==='idee'&&!/^Jour/.test(f.title)&&h('button',{onclick:()=>thumbFor(f)},'🖼 Vignette'),h('button',{class:'dg',onclick:()=>delFiche(f)},'Supprimer')));return c}
 
 V.accueil=m=>{const fi=S.fiches.filter(f=>inP(f));const p=P();const dep=fi.filter(f=>f.kind==='depense').reduce((a,f)=>a+(f.cost||0),0);
  const res=fi.filter(f=>f.kind==='reservation').reduce((a,f)=>a+(f.cost||0),0);const est=fi.filter(f=>f.kind==='idee'&&f.day).reduce((a,f)=>a+(f.cost||0),0);
@@ -212,36 +231,47 @@ V.accueil=m=>{const fi=S.fiches.filter(f=>inP(f));const p=P();const dep=fi.filte
   h('label',{},h('input',{type:'checkbox',checked:cfg.net,style:'width:auto',onchange:e=>{cfg.net=e.target.checked;saveCfg()}}),' Autoriser la consultation en ligne (https uniquement, sur clic, sans envoi de tes données)'),
   h('div',{class:'row'},[['speed','Vitesse moy. km/h'],['road','Coeff. route/vol d\'oiseau'],['eurKm','€ / km'],['perDay','Étapes / jour'],['cluster','Rayon regroupement km']].map(([k,l])=>h('label',{},l,h('input',{type:'number',step:'any',value:cfg[k],onchange:e=>{cfg[k]=+e.target.value||cfg[k];saveCfg()}}))))))}
 
-const GAZ={seoul:[37.5665,126.978],jeonju:[35.8242,127.148],andong:[36.5684,128.729],gyeongju:[35.8562,129.2247],busan:[35.1796,129.0756],incheon:[37.4563,126.7052],tokyo:[35.6762,139.6503],kyoto:[35.0116,135.7681],osaka:[34.6937,135.5023]};
+const GAZ={hiroshima:[34.3853,132.4553],matsue:[35.4681,133.0484],matsuyama:[33.8392,132.7657],fukuoka:[33.5902,130.4017],kumamoto:[32.8032,130.7079],kagoshima:[31.5966,130.5571],narita:[35.772,140.3929],haneda:[35.5494,139.7798],sapporo:[43.0618,141.3545],hakodate:[41.7687,140.7288],aomori:[40.8244,140.74],morioka:[39.7036,141.1527],aizu:[37.4947,139.9298],matsumoto:[36.2381,137.972],kanazawa:[36.5613,136.6562],nara:[34.6851,135.8048],seoul:[37.5665,126.978],jeonju:[35.8242,127.148],andong:[36.5684,128.729],gyeongju:[35.8562,129.2247],busan:[35.1796,129.0756],incheon:[37.4563,126.7052],tokyo:[35.6762,139.6503],kyoto:[35.0116,135.7681],osaka:[34.6937,135.5023]};
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const gaz=c=>{const k=Object.keys(GAZ).find(k=>norm(c).includes(k));return k?{lat:GAZ[k][0],lon:GAZ[k][1]}:{}};
 const clean=s=>s.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`#]/g,'').replace(/\\/g,'').trim();
-function parseText(t,perBullet){const out=[];let city='',cur=null;const stages=new Set();
+const MOIS=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
+function parseText(t,perBullet){const out=[];out.skipped=[];let city='',cur=null,base=null,maxJ=0,off=0;const stages=new Set();
  const flush=()=>{if(cur&&cur.notes.length){if(perBullet)cur.notes.forEach((n,i)=>out.push({kind:'idee',title:n.length>90?n.slice(0,87)+'…':n,notes:n.length>90?n:'',tags:'Jour '+cur.n+(cur.city?', '+cur.city:''),day:cur.n,order:i+1,address:cur.city,...gaz(cur.city),on:true}));
    else out.push({kind:'idee',title:'Jour '+cur.n+' — '+cur.title,notes:cur.notes.map(x=>'• '+x).join('\n'),tags:'Jour'+(cur.city?', '+cur.city:''),day:cur.n,order:1,address:cur.city,...gaz(cur.city),on:true})}cur=null};
  const stage=(c,n,rem)=>{const k=norm(c);if(stages.has(k))return;stages.add(k);out.push({kind:'idee',title:c+(n?' — '+n+' nuits':''),notes:rem||'',tags:'Étape, '+c,address:c,...gaz(c),on:true})};
  for(const raw of t.split(/\r?\n/)){const r=raw.trim();if(!r)continue;
   if(r.startsWith('|')){const c=r.split('|').slice(1,-1).map(clean);if(c.every(x=>/^[-: ]*$/.test(x)))continue;
+   const dm=c[0].match(/^(\d{1,2})(?:er)?\s+([a-zéèûô]+)/i),mi=dm?MOIS.indexOf(norm(dm[2])):-1;
+   if(dm&&mi>=0&&c[1]){if(!base){base={m:mi,d:+dm[1]};off=maxJ}const n=Math.round((Date.UTC(2027+(mi<base.m?1:0),mi,+dm[1])-Date.UTC(2027,base.m,base.d))/864e5)+1+off;const sent=c[1].split(/(?<=[.!?])\s+/).map(x=>x.replace(/\.$/,'')).filter(Boolean);const ttl=sent[0].length>60?sent[0].slice(0,57)+'…':sent[0];
+    out.push({kind:'idee',title:'Jour '+n+' — '+ttl,notes:sent.map(x=>'• '+x).join('\n'),tags:'Jour'+(city?', '+city:''),day:n,order:1,address:city,...gaz(city),on:true});continue}
    const nm=c[1]&&c[1].match(/(\d+)\s*nuits?/i);if(c.length>=2&&nm&&!/total/i.test(c[0])){stage(c[0],nm[1],c[2]);continue}
-   if(c[0]&&/→/.test(c[0])&&c.length>=2)out.push({kind:'reservation',sub:'Transport',title:c[0],notes:c.slice(1).filter(Boolean).join(' — '),paid:'Non',on:true});continue}
+   if(c[0]&&/→/.test(c[0])&&c.length>=2)out.push({kind:'reservation',sub:'Transport',title:c[0],notes:c.slice(1).filter(Boolean).join(' — '),paid:'Non',on:true});else if(!/^(etape|date|liaison|ville|jour|total)/.test(norm(c[0])))out.skipped.push(c.join(' | ').slice(0,70));continue}
   const cl=clean(r);if(!cl)continue;
-  const dj=cl.match(/^Jour\s+(\d+)\s*[—–-]\s*(.+)$/i);if(dj){flush();cur={n:+dj[1],title:dj[2],city,notes:[]};continue}
+  const dj=cl.match(/^Jour\s+(\d+)\s*[—–-]\s*(.+)$/i);if(dj){flush();maxJ=Math.max(maxJ,+dj[1]);cur={n:+dj[1],title:dj[2],city,notes:[]};continue}
   if(r.startsWith('#')){flush();const hc=cl.match(/^(.+?)\s*[—–-]\s*(\d+)\s*nuits?$/i);if(hc){city=hc[1].trim();stage(city,hc[2],'')}continue}
-  if(/^[*\-•]\s+/.test(r)){if(cur)cur.notes.push(cl.replace(/^[-•]\s+/,''));continue}
+  if(/^[*\-•]\s+/.test(r)){if(cur)cur.notes.push(cl.replace(/^[-•]\s+/,'').replace(/\.$/,''));continue}
   if(cur&&cur.notes.length)flush()}
  flush();return out}
-async function aiParse(t){const r=await AI.ask('Extrais de ce texte les lieux, étapes, activités et réservations utiles à un voyage. Réponds UNIQUEMENT par un tableau JSON, sans commentaire : [{"kind":"idee","title":"","notes":"","tags":"","address":"","day":0}]. Texte :\n'+t.slice(0,6000));const a=JSON.parse(r.match(/\[[\s\S]*\]/)[0]);return a.filter(x=>x&&x.title).map(x=>({kind:'idee',title:String(x.title).slice(0,120),notes:String(x.notes||''),tags:String(x.tags||''),address:String(x.address||''),day:+x.day||0,order:1,...gaz(x.address||x.title),on:true}))}
-function importText(initial=''){const d=h('dialog');const ta=h('textarea',{rows:8,placeholder:'Colle ici ton texte (itinéraire, notes, plan…)'});ta.value=initial;
- const mode=h('select',{},h('option',{value:'day'},'Une fiche par jour'),h('option',{value:'bullet'},'Une fiche par activité'));const box=h('div');let props=[];
- const show=()=>{box.replaceChildren();if(!props.length){box.append(h('p',{class:'warn'},'Rien de structuré détecté. Essaie l\'IA locale ou ajoute une fiche à la main.'));return}
-  const n=props.filter(x=>x.on).length;box.append(h('p',{class:'mut'},props.length+' proposition(s). Décoche ce que tu ne veux pas, puis valide.'));
-  const list=h('div',{style:'max-height:40vh;overflow:auto'});props.forEach(x=>list.append(h('label',{style:'display:flex;gap:8px;align-items:flex-start;color:var(--t)'},h('input',{type:'checkbox',checked:x.on,style:'width:auto',onchange:e=>{x.on=e.target.checked;cnt()}}),h('span',{},h('b',{},x.title),' ',h('span',{class:'tag'},x.kind==='reservation'?'Transport':(x.tags||'idée')),x.notes&&h('div',{class:'mut',style:'white-space:pre-wrap'},x.notes.slice(0,160))))));
-  const ok=h('button',{class:'pri'},'');const cnt=()=>{ok.textContent='✔ Valider et créer ('+props.filter(x=>x.on).length+' fiches)'};cnt();
-  ok.onclick=async()=>{for(const x of props.filter(x=>x.on)){const{on,kind,...rest}=x;await DB.put('fiches',newFiche(kind,rest))}d.close();d.remove();S.view='voyage';refresh()};box.append(list,ok)};
+async function aiParse(t,onP){const ch=[];let c='';for(const l of t.split('\n')){if((c+l).length>3000&&c){ch.push(c);c=''}c+=l+'\n'}if(c.trim())ch.push(c);const all=[];
+ for(let i=0;i<ch.length;i++){onP&&onP(i+1,ch.length);const r=await AI.ask('Extrais de ce texte les lieux, étapes, activités et réservations utiles à un voyage. Réponds UNIQUEMENT par un tableau JSON, sans commentaire : [{"title":"","notes":"","tags":"","address":"","day":0}]. Texte :\n'+ch[i]);
+  try{JSON.parse(r.match(/\[[\s\S]*\]/)[0]).filter(x=>x&&x.title).forEach(x=>all.push({kind:'idee',title:String(x.title).slice(0,120),notes:String(x.notes||''),tags:String(x.tags||''),address:String(x.address||''),day:+x.day||0,order:1,...gaz(x.address||x.title),on:true}))}catch(e){}}
+ if(!all.length)throw new Error('réponse illisible');return all}
+function importText(initial=''){const d=h('dialog',{class:'bigdlg'});const ta=h('textarea',{class:'big',placeholder:'Colle ici ton itinéraire complet (aucune limite de taille)…'});ta.value=initial;
+ const mode=h('select',{},h('option',{value:'day'},'Une fiche par jour'),h('option',{value:'bullet'},'Une fiche par activité'));
+ const pj=h('select',{},h('option',{value:'cur'},'Ajouter au projet « '+P().name+' »'),h('option',{value:'new'},'Créer un nouveau projet'));const nm=h('input',{placeholder:'Nom du nouveau projet (ex. Corée + Japon)'});
+ const d1=h('input',{type:'date'});d1.value=P().start||'';const box=h('div');let props=[];
+ const show=()=>{box.replaceChildren();if(!props.length){box.append(h('p',{class:'warn'},'Rien de structuré détecté.'));return}
+  const dy=props.filter(x=>x.day),stg=props.filter(x=>/Étape/.test(x.tags||'')),trs=props.filter(x=>x.kind==='reservation'),ds=dy.map(x=>x.day);const noDay=stg.filter(s=>!dy.some(x=>norm(x.address)===norm(s.address))).map(s=>s.address);
+  box.append(h('div',{class:'card'},h('b',{},'Rapport d\'analyse'),h('div',{},'Étapes : '+stg.length+' · Jours : '+dy.length+(ds.length?' (du '+Math.min(...ds)+' au '+Math.max(...ds)+')':'')+' · Transports : '+trs.length),noDay.length?h('div',{class:'warn'},'Étapes sans jours détaillés dans le texte : '+noDay.join(', ')):h('div',{class:'ok'},'Toutes les étapes ont des jours.'),props.skipped&&props.skipped.length?h('div',{class:'warn'},props.skipped.length+' ligne(s) de tableau non reconnue(s), ex. : '+props.skipped.slice(0,2).join(' ; ')):null,h('div',{class:'mut'},'Texte reçu : '+ta.value.length+' caractères.')));
+  const list=h('div',{style:'max-height:38vh;overflow:auto'});props.forEach(x=>list.append(h('label',{style:'display:flex;gap:8px;align-items:flex-start;color:var(--t)'},h('input',{type:'checkbox',checked:x.on,style:'width:auto',onchange:e=>{x.on=e.target.checked;cnt()}}),h('span',{},h('b',{},x.title),' ',h('span',{class:'tag'},x.kind==='reservation'?'Transport':(x.tags||'idée'))))));
+  const ok=h('button',{class:'pri',style:'width:100%;margin-top:8px'},'');const cnt=()=>{ok.textContent='✔ Valider et créer ('+props.filter(x=>x.on).length+' fiches)'};cnt();
+  ok.onclick=async()=>{let pid=S.cur;if(pj.value==='new'){const np={id:uid(),name:nm.value.trim()||'Nouveau voyage',dest:'',start:d1.value,end:'',budget:0,status:'actif'};await DB.put('projets',np);pid=np.id;S.cur=pid;localStorage.setItem('cur',pid)}else if(d1.value&&d1.value!==P().start){const pr=P();pr.start=d1.value;await DB.put('projets',pr)}
+   for(const x of props.filter(x=>x.on)){const{on,kind,...rest}=x;await DB.put('fiches',newFiche(kind,{...rest,project:pid}))}d.close();d.remove();S.view='voyage';refresh()};box.append(list,ok)};
  const b1=h('button',{class:'pri',onclick:()=>{props=parseText(ta.value,mode.value==='bullet');show()}},'Analyser le texte');
- const b2=h('button',{onclick:async()=>{box.replaceChildren(h('p',{class:'mut'},'IA locale en cours…'));try{props=await aiParse(ta.value);show()}catch(e){box.replaceChildren(h('p',{class:'warn'},'IA locale indisponible ou réponse illisible : '+e.message+'. Utilise « Analyser le texte ».'))}}},'🧠 Analyser avec l\'IA locale');
- d.append(h('h2',{},'Importer un texte'),ta,h('div',{class:'row',style:'margin:8px 0'},mode,b1,b2),box,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();if(initial.trim()){props=parseText(initial,false);show()}}
-V.collecteur=m=>{m.append(h('h2',{},'Collecteur d\'idées'));const inp=h('textarea',{rows:2,placeholder:'Une idée courte puis Entrée — ou colle un long texte : il sera analysé pour te proposer des fiches à valider.'});
+ const b2=h('button',{onclick:async()=>{box.replaceChildren(h('p',{class:'mut'},'IA locale en cours…'));try{props=await aiParse(ta.value,(i,n)=>box.replaceChildren(h('p',{class:'mut'},'IA locale : partie '+i+' / '+n+'…')));show()}catch(e){box.replaceChildren(h('p',{class:'warn'},e.message),h('button',{onclick:()=>{d.close();d.remove();go('ia')}},'Configurer l\'IA locale'))}}},'🧠 Analyser avec l\'IA locale');
+ d.append(h('h2',{},'Importer un texte'),ta,h('label',{},'Projet',pj),h('label',{},'Nom (si nouveau projet)',nm),h('label',{},'Date du jour 1 (facultatif, pour les dates du planning)',d1),h('div',{class:'row',style:'margin:8px 0'},mode,b1,b2),box,h('div',{class:'row'},h('button',{onclick:()=>{d.close();d.remove()}},'Fermer')));document.body.append(d);d.showModal();if(initial.trim()){props=parseText(initial,false);show()}}
+V.collecteur=m=>{m.append(h('h2',{},'Collecteur d\'idées'));const inp=h('textarea',{rows:4,placeholder:'Une idée courte puis Entrée — ou colle un long texte : il sera analysé pour te proposer des fiches à valider.'});
  inp.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t.length>160||t.includes('\n')){e.preventDefault();importText(t)}});
  inp.onkeydown=async e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();const v=inp.value.trim();if(!v)return;if(v.length>160||v.includes('\n'))return importText(v);await DB.put('fiches',newFiche('idee',{title:v}));refresh()}};
  m.append(h('div',{class:'card'},inp,h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'pri',onclick:async()=>{const v=inp.value.trim();if(!v)return;if(v.length>160||v.includes('\n'))return importText(v);await DB.put('fiches',newFiche('idee',{title:v}));refresh()}},'Ajouter'),h('button',{onclick:()=>importText('')},'📥 Importer un texte long'))));
@@ -313,6 +343,43 @@ V.partage=m=>{m.append(h('h2',{},'Partage'),h('div',{class:'card'},h('b',{},'Car
 V.archives=m=>{m.append(h('h2',{},'Archives et mémoire'));const q=h('input',{placeholder:'Rechercher dans tous les voyages et souvenirs…'});const L=h('div');
  const draw=()=>{const t=q.value.toLowerCase();const r=S.fiches.filter(f=>!t||JSON.stringify([f.title,f.notes,f.address,f.people,f.tags]).toLowerCase().includes(t)).sort((a,b)=>(b.date||b.created).localeCompare(a.date||a.created)).slice(0,100);
   L.replaceChildren(h('p',{class:'mut'},r.length+' résultat(s)'),...r.map(f=>{const pr=S.projets.find(p=>p.id===f.project);const c=ficheCard(f);c.prepend(h('span',{class:'tag'},(f.kind)+' · '+(f.space==='memoire'?'Mémoire de vie':pr?pr.name:'')));return c}))};q.oninput=draw;m.append(q,L);draw()}
+
+
+let WL=null;const WLIB='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm';let WLM=null;
+async function loadLib(){if(!cfg.net&&!(cfg.wlInstalled&&cfg.wlInstalled.length))throw new Error('Pour le premier téléchargement, active la consultation en ligne (Plus > Réglages).');if(!navigator.gpu)throw new Error('WebGPU absent sur cet appareil/navigateur : WebLLM impossible.');if(!WLM)WLM=await import(WLIB);return WLM}
+async function ensureWL(prog){if(WL)return WL;if(!cfg.wlModel)return null;const lib=await loadLib();WL=await lib.CreateMLCEngine(cfg.wlModel,{initProgressCallback:prog||(()=>{})});return WL}
+AI.ask=async function(prompt){if(!WL&&cfg.wlModel){try{await ensureWL()}catch(e){}}
+ if(WL){const r=await WL.chat.completions.create({messages:[{role:'user',content:prompt}],temperature:.2,max_tokens:1800});return r.choices[0].message.content}
+ if(typeof LanguageModel==='undefined')throw new Error('Aucune IA locale activée. Va dans Plus > IA locale & photos.');
+ let s;try{s=await LanguageModel.create({expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]})}catch(e){s=await LanguageModel.create()}
+ const r=await s.prompt(prompt);s.destroy&&s.destroy();return r};
+const strip=s=>String(s||'').replace(/<[^>]+>/g,'').trim();
+async function wikiPhoto(q){const r=await net('https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=pageimages&piprop=thumbnail|name&pithumbsize=640&gsrsearch='+encodeURIComponent(q));
+ const pg=r.query&&Object.values(r.query.pages)[0];if(!pg||!pg.thumbnail)return null;let credit='Wikipédia — '+pg.title;
+ try{const i=await net('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles='+encodeURIComponent('File:'+pg.pageimage));const e=Object.values(i.query.pages)[0].imageinfo[0].extmetadata;credit=(strip(e.Artist&&e.Artist.value)||'auteur inconnu')+' — '+((e.LicenseShortName&&e.LicenseShortName.value)||'licence à vérifier')+' — Wikimedia Commons'}catch(e){}
+ const resp=await fetch(pg.thumbnail.source,{referrerPolicy:'no-referrer',credentials:'omit'});if(!resp.ok)return null;return{blob:await resp.blob(),credit}}
+async function thumbFor(f,quiet){const q=isStage(f)?(f.address||f.title):f.title;const r=await wikiPhoto(q).catch(e=>{if(!quiet)alert(e.message);throw e});if(!r){if(!quiet)alert('Aucune image trouvée pour « '+q+' ».');return}
+ const id=uid();await DB.put('media',{id,blob:r.blob});f.photos=[...(f.photos||[]),id];f.credits=[...(f.credits||[]),r.credit];await DB.put('fiches',f);if(!quiet)refresh()}
+V.ia=m=>{m.append(h('h2',{},'IA locale & photos'),h('p',{class:'mut'},'Le modèle et les vignettes sont enregistrés sur ton appareil. Les téléchargements partent uniquement sur ton clic, en https.'));
+ const c1=h('div',{class:'card'},h('b',{},'1. Gemini Nano (Chrome)'));const s1=h('p',{class:'mut'},'Vérification…');const pg=h('div',{class:'prog'},h('i'));c1.append(s1,pg);
+ AI.state().then(s=>s1.textContent=s==='available'?'✔ Prêt à l\'emploi.':s==='absente'?'Non proposé par ce navigateur (sur mobile, souvent indisponible). Utilise l\'option 2.':'État : '+s+' (téléchargeable).');
+ c1.append(h('button',{class:'pri',onclick:async()=>{if(typeof LanguageModel==='undefined')return alert('Indisponible ici. Utilise l\'option 2.');try{await LanguageModel.create({monitor(mo){mo.addEventListener('downloadprogress',e=>pg.firstChild.style.width=Math.round(e.loaded*100)+'%')}});s1.textContent='✔ Modèle prêt.'}catch(e){s1.textContent='Échec : '+e.message}}},'Télécharger / activer'));
+ const c2=h('div',{class:'card'},h('b',{},'2. Modèles à télécharger (ensuite 100 % local, même hors ligne)'));const s2=h('p',{class:'mut'},'Modèle actif : '+(cfg.wlModel||'aucun'));const pg2=h('div',{class:'prog'},h('i'));
+ const CAT=[{k:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',n:'Léger',by:'Alibaba · Qwen 2.5 · 0,5 Md de paramètres',g:'≈ 0,9 Go',d:'Très rapide, passe sur presque tous les téléphones. Tri et extraction simples.'},
+ {k:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',n:'Équilibré',by:'Alibaba · Qwen 2.5 · 1,5 Md',g:'≈ 1,6 Go',d:'Bon compromis pour analyser un itinéraire et rédiger un brouillon. Point de départ conseillé.'},
+ {k:'gemma-2-2b-it-q4f16_1-MLC',n:'Gemma',by:'Google · Gemma 2 · 2 Md',g:'≈ 2 Go',d:'Alternative à Qwen, un peu plus lourde.'},
+ {k:'Llama-3.2-3B-Instruct-q4f16_1-MLC',n:'Costaud',by:'Meta · Llama 3.2 · 3 Md',g:'≈ 2,3 Go',d:'Le plus capable des quatre, demande un téléphone récent et plus de mémoire.'}];
+ const inst=()=>cfg.wlInstalled||[];c2.append(s2,pg2);
+ CAT.forEach(x=>{const tag=h('span',{class:'tag'},inst().includes(x.k)?(cfg.wlModel===x.k?'actif':'installé'):'non installé');
+  const go1=h('button',{class:'pri',onclick:async()=>{const prev=cfg.wlModel;try{s2.textContent='Préparation…';const lib=await loadLib();if(!lib.prebuiltAppConfig.model_list.some(m=>m.model_id===x.k))throw new Error('Modèle absent de cette version de WebLLM.');cfg.wlModel=x.k;WL=null;await ensureWL(r=>{pg2.firstChild.style.width=Math.round((r.progress||0)*100)+'%';s2.textContent=r.text||''});cfg.wlInstalled=[...new Set([...inst(),x.k])];saveCfg();s2.textContent='✔ '+x.n+' prêt, enregistré sur l\'appareil et utilisé par l\'application.';render()}catch(e){cfg.wlModel=prev;WL=null;saveCfg();s2.textContent='Échec : '+e.message}}},inst().includes(x.k)?'Activer':'Télécharger');
+  const del=inst().includes(x.k)&&h('button',{class:'dg',onclick:async()=>{if(!confirm('Supprimer '+x.n+' ?'))return;try{const lib=await loadLib();await lib.deleteModelAllInfoInCache(x.k)}catch(e){}cfg.wlInstalled=inst().filter(k=>k!==x.k);if(cfg.wlModel===x.k){cfg.wlModel='';WL=null}saveCfg();render()}},'Supprimer');
+  c2.append(h('div',{style:'background:var(--p2);border-radius:14px;padding:12px;margin:10px 0'},h('div',{class:'row'},h('b',{style:'font-size:18px'},x.n),tag,h('span',{class:'mut',style:'margin-left:auto'},x.g)),h('div',{class:'mut'},x.by),h('div',{},x.d),h('div',{class:'row',style:'margin-top:8px'},go1,del)))});
+ c2.append(h('button',{onclick:async()=>{s2.textContent='Test en cours…';try{const t0=Date.now();const r=await AI.ask('Réponds en une phrase en français : quelle est la capitale de la Corée du Sud ?');s2.textContent='Réponse en '+Math.round((Date.now()-t0)/1000)+' s : '+r}catch(e){s2.textContent=e.message}}},'Tester le modèle actif'));
+ const c3=h('div',{class:'card'},h('b',{},'3. Vignettes des lieux (Wikipédia / Wikimedia Commons)'),h('p',{class:'mut'},'Une image par étape, enregistrée sur l\'appareil avec son auteur et sa licence.'));const s3=h('p',{class:'mut'});
+ c3.append(h('button',{class:'pri',onclick:async()=>{const st=stages().filter(s=>!(s.f.photos&&s.f.photos.length));if(!st.length){s3.textContent='Toutes les étapes ont déjà une vignette.';return}for(let i=0;i<st.length;i++){s3.textContent='('+(i+1)+'/'+st.length+') '+st[i].name+'…';try{await thumbFor(st[i].f,true)}catch(e){s3.textContent=e.message;return}await new Promise(r=>setTimeout(r,700))}s3.textContent='Terminé.';await load()}},'Récupérer les vignettes des étapes'),s3);
+ const c4=h('div',{class:'card'},h('b',{},'Stockage'));const s4=h('p',{class:'mut'},'…');c4.append(s4);if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>s4.textContent='Utilisé : '+Math.round(e.usage/1048576)+' Mo sur '+Math.round(e.quota/1048576)+' Mo disponibles.');
+ m.append(c1,c2,c3,c4)}
+const _plus=V.plus;V.plus=m=>{_plus(m);m.append(h('p',{class:'mut',style:'text-align:center'},'Version 9.3'))};
 
 (async()=>{await DB.open();await load();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})().catch(e=>{$('#main').textContent='Erreur : '+e.message});
 </script></body></html>
