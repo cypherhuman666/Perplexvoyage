@@ -1,0 +1,5 @@
+Version 13.11 — Présentation de la journée
+Cartes des lieux avec couverture locale (première photo de la fiche), titre séparé des notes, durée et prix si présents, courte accroche et accès au document complet. Sans photo : emplacement neutre et recherche Commons manuelle.
+Transports, repas et budgets : formulaires repliables. Pas de Métro présélectionné si le mode n’a jamais été choisi. Le rattachement provisoire d’un hébergement est affiché sans le qualifier de réservation.
+Aucun texte documentaire n’est supprimé et aucune visite n’est déplacée automatiquement. Les distances et conseils ne constituent pas une validation des correspondances ferroviaires ni de la faisabilité du parcours.
+Tests : syntaxe JavaScript ; Chromium local en viewport mobile 390×844, données de démonstration ; absence de débordement horizontal ; photo locale de test chargée ; document complet ouvrable ; bouton Visité enregistré ; notes longues conservées. Pas de test sur téléphone, de recherche réseau réelle ni de validation du parcours utilisateur.

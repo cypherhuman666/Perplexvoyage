@@ -1,4 +1,4 @@
-const C='compagnon-v13-10',A=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','diag.html'],KEEP=['cdn-libs','tiles'];
+const C='compagnon-v13-11',A=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','diag.html'],KEEP=['cdn-libs','tiles'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&!KEEP.includes(x)&&!/webllm/i.test(x)).map(x=>caches.delete(x)))));self.clients.claim()});
 async function trim(c){const k=await c.keys();if(k.length>1500)for(const x of k.slice(0,k.length-1500))await c.delete(x)}
