@@ -1,0 +1,9 @@
+Version 13.8 — Discussion documentaire locale
+
+Nouveau : les demandes d’avis sur les fiches et les relances simples passent par le modèle local avec des extraits de documents et les derniers échanges.
+L’historique de cette discussion est conservé dans une fiche technique locale du voyage (40 échanges maximum, 4 utilisés dans la requête). Aucun entraînement de modèle.
+Maximum 5 documents sélectionnés et extraits tronqués : les réponses ne constituent pas une analyse exhaustive de toutes les fiches.
+Le traitement IA est sérialisé pour ne pas lancer deux calculs en même temps. Cela n’interrompt pas un calcul déjà engagé.
+Les réponses restent affichées à la fin de la génération. Ni streaming, ni garantie de rapidité sur le téléphone.
+Tests : syntaxe JavaScript et scénarios de routage/contexte avec réponse IA simulée. Pas de test avec wllama réel ni sur appareil.
+Sauvegardez vos données avant mise à jour. Ne videz pas les données du site.

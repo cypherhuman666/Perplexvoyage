@@ -1,4 +1,4 @@
-COMPAGNON DE VOYAGE - version 13.7
+COMPAGNON DE VOYAGE - version 13.8
 ===================================
 
 CONTENU DU PACKAGE
@@ -15,7 +15,7 @@ MISE EN LIGNE (GitHub Pages)
      (Add file > Upload files). Remplacez les anciens.
   3. Attendez une minute, puis ouvrez l'adresse de l'application
      et rechargez la page deux fois.
-  4. Tout en bas de l'onglet Plus, vous devez lire : Version 13.7.
+  4. Tout en bas de l'onglet Plus, vous devez lire : Version 13.8.
 
 EN CAS DE PROBLEME
   - Ouvrez  .../diag.html  : version, taille du fichier, erreurs, base locale.
