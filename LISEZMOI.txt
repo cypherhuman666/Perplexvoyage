@@ -1,29 +1,19 @@
-COMPAGNON DE VOYAGE - version 13.19
-===================================
+MON COMPAGNON DE VOYAGE — VERSION 13.20
 
-CONTENU DU PACKAGE
-  index.html             l'application (environ 145 Ko)
-  sw.js                  mode hors ligne et cache des cartes
-  manifest.webmanifest   installation sur l'ecran d'accueil
-  icon-192.png, icon-512.png   icones
-  diag.html              page de diagnostic et de secours
-  .nojekyll              evite que GitHub Pages retraite les fichiers
+DÉPLOIEMENT
+1. Faire une sauvegarde privée depuis l’application actuellement ouverte.
+2. Décompresser ce ZIP. Remplacer les fichiers du dossier réellement publié par GitHub Pages, sans déposer seulement le ZIP ni créer un sous-dossier supplémentaire.
+3. Attendre la fin du déploiement GitHub Pages.
+4. Sur le téléphone concerné, en préparation et avec connexion autorisée, fermer l’application et ses anciens onglets, rouvrir l’adresse habituelle, attendre le chargement, puis rouvrir une fois si nécessaire. Le premier passage peut encore afficher l’ancienne interface pendant le remplacement du composant hors ligne.
+5. Vérifier « Version 13.20 ». Ensuite : Plus > Mise à jour pour les vérifications ciblées.
 
-MISE EN LIGNE (GitHub Pages)
-  1. Decompressez l'archive sur votre telephone ou ordinateur.
-  2. Dans votre depot GitHub, envoyez TOUS ces fichiers a la racine
-     (Add file > Upload files). Remplacez les anciens.
-  3. Attendez une minute, puis ouvrez l'adresse de l'application
-     et rechargez la page deux fois.
-  4. Tout en bas de l'onglet Plus, vous devez lire : Version 13.19.
+SÉCURITÉ DES DONNÉES
+Ne pas effacer les données du site, ne pas désinstaller, ne pas utiliser l’ancien bouton « Réparer le cache » d’une version encore affichée avant migration. La nouvelle commande ne désenregistre pas tous les composants et ne vide aucun cache : elle remplace seulement les fichiers du programme dans son espace de cache propre. Les voyages, originaux, miniatures, cartes et modèles ne sont pas supprimés par cette commande.
+Les dates complètes doivent autoriser la préparation. Pendant le voyage, après le départ sans réarmement, ou sans dates complètes, le téléchargement de mise à jour est bloqué ; la copie déjà disponible localement reste utilisable. Ne pas modifier artificiellement les dates pour contourner ce verrou.
 
-EN CAS DE PROBLEME
-  - Ouvrez  .../diag.html  : version, taille du fichier, erreurs, base locale.
-  - Bouton "Reparer le cache" : garde vos voyages et vos modeles d'IA.
-  - Bouton "Exporter mes donnees" : sauvegarde de secours.
-  - Ne videz JAMAIS les donnees du site dans Chrome : cela supprime vos voyages.
+MISE À JOUR
+Plus > Mise à jour > Vérifier et préparer la mise à jour. La copie téléchargée n’est proposée au rechargement qu’après vérification de tous ses fichiers. Une erreur de déploiement ou de réseau laisse la copie utilisable précédente. La notification « Recharger » demande confirmation pour éviter de perdre une saisie non enregistrée.
+La page diag.html a été remplacée par une maintenance ciblée sans effacement. Sa version ancienne peut rester affichée avant le premier passage à 13.20 : ne pas utiliser un ancien bouton de réparation.
 
-VOS DONNEES
-  Elles restent dans le navigateur de votre telephone (IndexedDB). Une mise a jour
-  des fichiers ne les efface pas. Exportez une sauvegarde chaque semaine
-  (Plus > Partage et sauvegarde).
+LIMITES
+Les données du navigateur ne constituent pas une seconde sauvegarde : conserver une copie privée sur un autre support. Le verrou de l’application ne contrôle pas les autres applications ou les vérifications propres au navigateur. Les essais ont été réalisés sur navigateur de bureau avec affichage mobile simulé, pas sur votre téléphone.
