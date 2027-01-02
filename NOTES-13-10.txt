@@ -1,0 +1,6 @@
+Version 13.10 — Recherche de photos Wikimedia Commons
+Recherche explicite par nom et adresse, sélection manuelle, ajout local dans IndexedDB, couverture (première photo), attribution par média : auteur, licence, page source et lien de licence lorsqu’il est disponible.
+Accès : fiches standard, lecteur des documents complets et gestion Hébergements. Cliquer sur une miniature pour voir ses crédits et la choisir en couverture.
+Réseau : les requêtes partent vers Wikimedia uniquement après clic. Les aperçus sont chargés en mémoire ; seules les images sélectionnées sont enregistrées durablement comme médias. Aucune garantie qu’un résultat corresponde au bon établissement : vérifier le lieu et la succursale.
+Tests : syntaxe, métadonnées simulées, stockage simulé des crédits et d’une image, couverture, ouverture de l’interface. La recherche réelle et le téléchargement sur téléphone n’ont pas été testés. Aucun modèle IA requis pour cette recherche.
+Conservez une sauvegarde et ne videz pas les données du site.
