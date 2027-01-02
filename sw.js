@@ -1,4 +1,4 @@
-const APP_VERSION='13.20',SCOPE=self.registration.scope,C='compagnon-shell-'+encodeURIComponent(new URL(SCOPE).pathname)+'-v13-20',A=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','diag.html'];
+const APP_VERSION='13.22',SCOPE=self.registration.scope,C='compagnon-shell-'+encodeURIComponent(new URL(SCOPE).pathname)+'-v13-22',A=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','diag.html'];
 (function(root){
 const V='13.18';
 const localDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
